@@ -7,158 +7,261 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <title>The Temple – Esperienza AR</title>
-  <meta name="description" content="Inquadra la pagina del Temple e scopri il video in realtà aumentata.">
+  <title>The Temple – Dicembre al Temple</title>
+  <meta name="description" content="Inquadra la pagina del Temple e scopri Dicembre al Temple: 19 dicembre festa dei 30 anni, 22 dicembre Tombolata. Via X Giugno 98, Piacenza.">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" href="apple-touch-icon.png">
-  <style>
-/* ===== The Temple – AR ===== */
-html, body {
-  margin: 0; padding: 0; width: 100%; height: 100%;
-  overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: #fff;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none; user-select: none;
-  -webkit-touch-callout: none;
-}
-.hidden { display: none !important; }
-/* Solo html è nero: il body deve restare trasparente, altrimenti copre la fotocamera */
-html { background: #000; }
-body { background: transparent; }
 
-/* MindAR: video della fotocamera a tutto schermo */
-#ar-scene, .a-canvas { position: absolute !important; top: 0; left: 0; }
-
-/* ---------- Schermate a tutto schermo ---------- */
-.screen {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  z-index: 30;
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
-  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
-  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
-  text-align: center;
-  background: #0e0a07;
-  background: radial-gradient(circle at 50% 30%, #3a2410 0%, #140d07 55%, #070504 100%);
-}
-.start-box { width: 86%; max-width: 360px; }
-.start-logo { width: 78%; max-width: 260px; height: auto; display: block; margin: 0 auto 22px;
-  -webkit-filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); }
-.start-text { font-size: 17px; line-height: 1.45; margin: 0 0 26px; color: #f3e6cf; }
-.start-hint { font-size: 13px; color: #b8a27f; margin: 18px 0 0; }
-
-.btn-gold {
-  -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
-  display: inline-block; min-width: 230px; padding: 16px 28px; border-radius: 40px;
-  font-size: 17px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-  color: #2a1606;
-  background: #e8b65a;
-  background: -webkit-linear-gradient(top, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
-  background: linear-gradient(180deg, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
-  box-shadow: 0 6px 22px rgba(232,182,90,.35), inset 0 1px 0 rgba(255,255,255,.6);
-}
-.btn-gold:disabled { opacity: .55; }
-.btn-gold:active { -webkit-transform: scale(.97); transform: scale(.97); }
-
-.btn-ghost {
-  -webkit-appearance: none; appearance: none; cursor: pointer;
-  display: inline-block; margin-top: 14px; padding: 10px 18px; border-radius: 30px;
-  background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35);
-  color: #fff; font-size: 14px; text-decoration: none;
-}
-
-/* ---------- Spinner ---------- */
-#loading-ui { background: rgba(0,0,0,.55); }
-#loading-ui p { margin-top: 16px; font-size: 15px; color: #f3e6cf; }
-.spinner {
-  width: 46px; height: 46px; border-radius: 50%;
-  border: 4px solid rgba(255,255,255,.2); border-top-color: #e8b65a;
-  -webkit-animation: spin .9s linear infinite; animation: spin .9s linear infinite;
-}
-@-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* ---------- Mirino con angoli bianchi ---------- */
-#scan-ui {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
-  pointer-events: none;
-  display: -webkit-box; display: -webkit-flex; display: flex;
-  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
-  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
-  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
-}
-.scan-frame {
-  position: relative;
-  width: 62vw; height: 112.8vw;           /* stesso rapporto della pagina (288x524) */
-  max-width: 300px; max-height: 546px;
-  -webkit-animation: breathe 1.8s ease-in-out infinite; animation: breathe 1.8s ease-in-out infinite;
-}
-@media (min-aspect-ratio: 3/4) { .scan-frame { height: 66vh; width: 36.3vh; max-height: none; } }
-.corner { position: absolute; width: 42px; height: 42px; border: 0 solid #fff;
-  -webkit-filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
-.corner.tl { top: 0; left: 0;  border-top-width: 5px; border-left-width: 5px;  border-top-left-radius: 14px; }
-.corner.tr { top: 0; right: 0; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
-.corner.bl { bottom: 0; left: 0;  border-bottom-width: 5px; border-left-width: 5px;  border-bottom-left-radius: 14px; }
-.corner.br { bottom: 0; right: 0; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
-.scan-line {
-  position: absolute; left: 8%; right: 8%; top: 6%; height: 2px; border-radius: 2px;
-  background: rgba(255,255,255,.85); box-shadow: 0 0 10px 2px rgba(255,255,255,.55);
-  -webkit-animation: scan 2.4s ease-in-out infinite; animation: scan 2.4s ease-in-out infinite;
-}
-.scan-text {
-  margin: 18px 0 0; padding: 8px 16px; border-radius: 20px;
-  background: rgba(0,0,0,.45); font-size: 15px; font-weight: 600; letter-spacing: .03em;
-}
-@-webkit-keyframes breathe { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.03); } }
-@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
-@-webkit-keyframes scan { 0%,100% { top: 6%; opacity: .2; } 50% { top: 93%; opacity: 1; } }
-@keyframes scan { 0%,100% { top: 6%; opacity: .2; } 50% { top: 93%; opacity: 1; } }
-
-/* ---------- CTA finale ---------- */
-#cta {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
-  padding: 26px 16px 22px; padding-bottom: calc(22px + env(safe-area-inset-bottom));
-  text-align: center;
-  background: -webkit-linear-gradient(bottom, rgba(0,0,0,.85) 0%, rgba(0,0,0,.55) 65%, rgba(0,0,0,0) 100%);
-  background: linear-gradient(0deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.55) 65%, rgba(0,0,0,0) 100%);
-  -webkit-animation: rise .5s ease-out both; animation: rise .5s ease-out both;
-}
-.cta-link { position: relative; display: inline-block; padding: 6px 62px 6px 0; text-decoration: none; }
-.cta-logo {
-  width: 230px; max-width: 62vw; height: auto; display: block;
-  -webkit-filter: drop-shadow(0 0 12px rgba(232,182,90,.55)); filter: drop-shadow(0 0 12px rgba(232,182,90,.55));
-  -webkit-animation: pulse 1.2s ease-in-out infinite; animation: pulse 1.2s ease-in-out infinite;
-}
-.cta-gif { position: absolute; right: -6px; bottom: -22px; width: 80px; height: 80px; }
-@-webkit-keyframes pulse { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.06); } }
-@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@-webkit-keyframes rise { from { opacity: 0; -webkit-transform: translateY(40px); } to { opacity: 1; -webkit-transform: none; } }
-@keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .scan-frame, .scan-line, .cta-logo { -webkit-animation: none; animation: none; }
-}
-</style>
   <!-- A-Frame e MindAR devono stare nel <head>, prima della scena -->
   <script src="aframe.min.js"></script>
   <script src="mindar-image-aframe.min.js"></script>
+
+  <style>
+    /* =====================================================
+       BASE
+       ===================================================== */
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #fff;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Solo html è nero: il body resta trasparente, altrimenti copre la fotocamera */
+    html { background: #000; }
+    body { background: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .hidden { display: none !important; }
+    #ar-scene, .a-canvas { position: absolute !important; top: 0; left: 0; }
+
+    /* =====================================================
+       AR – schermate
+       ===================================================== */
+    .screen {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+      text-align: center;
+      background: #0e0a07;
+      background: radial-gradient(circle at 50% 30%, #3a2410 0%, #140d07 55%, #070504 100%);
+    }
+    .start-box { width: 86%; max-width: 360px; }
+    .start-logo { width: 78%; max-width: 260px; height: auto; display: block; margin: 0 auto 22px;
+      -webkit-filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); }
+    .start-text { font-size: 17px; line-height: 1.45; margin: 0 0 26px; color: #f3e6cf; }
+    .start-hint { font-size: 13px; color: #b8a27f; margin: 18px 0 0; }
+
+    .btn-gold {
+      -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
+      display: inline-block; min-width: 230px; padding: 16px 28px; border-radius: 40px;
+      font-size: 17px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-decoration: none;
+      color: #2a1606;
+      background: #e8b65a;
+      background: -webkit-linear-gradient(top, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
+      background: linear-gradient(180deg, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
+      box-shadow: 0 6px 22px rgba(232,182,90,.35), inset 0 1px 0 rgba(255,255,255,.6);
+    }
+    .btn-gold:disabled { opacity: .55; }
+    .btn-gold:active { -webkit-transform: scale(.97); transform: scale(.97); }
+    .btn-ghost {
+      -webkit-appearance: none; appearance: none; cursor: pointer;
+      display: inline-block; margin-top: 14px; padding: 10px 18px; border-radius: 30px;
+      background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35);
+      color: #fff; font-size: 14px; text-decoration: none;
+    }
+
+    #loading-ui { background: rgba(0,0,0,.55); }
+    #loading-ui p { margin-top: 16px; font-size: 15px; color: #f3e6cf; }
+    .spinner {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 4px solid rgba(255,255,255,.2); border-top-color: #e8b65a;
+      -webkit-animation: spin .9s linear infinite; animation: spin .9s linear infinite;
+    }
+    @-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- Mirino con angoli bianchi ---------- */
+    #scan-ui {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; pointer-events: none;
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    }
+    .scan-frame {
+      position: relative;
+      width: 62vw; height: 112.8vw;            /* stesso rapporto della pagina (288x524) */
+      max-width: 300px; max-height: 546px;
+      -webkit-animation: breathe 1.8s ease-in-out infinite; animation: breathe 1.8s ease-in-out infinite;
+    }
+    @media (min-aspect-ratio: 3/4) { .scan-frame { height: 66vh; width: 36.3vh; max-height: none; } }
+    .corner { position: absolute; width: 42px; height: 42px; border: 0 solid #fff;
+      -webkit-filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+    .corner.tl { top: 0; left: 0;  border-top-width: 5px; border-left-width: 5px;  border-top-left-radius: 14px; }
+    .corner.tr { top: 0; right: 0; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
+    .corner.bl { bottom: 0; left: 0;  border-bottom-width: 5px; border-left-width: 5px;  border-bottom-left-radius: 14px; }
+    .corner.br { bottom: 0; right: 0; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
+    .scan-line {
+      position: absolute; left: 8%; right: 8%; top: 6%; height: 2px; border-radius: 2px;
+      background: rgba(255,255,255,.85); box-shadow: 0 0 10px 2px rgba(255,255,255,.55);
+      -webkit-animation: scan 2.4s ease-in-out infinite; animation: scan 2.4s ease-in-out infinite;
+    }
+    .scan-text { margin: 18px 0 0; padding: 8px 16px; border-radius: 20px;
+      background: rgba(0,0,0,.45); font-size: 15px; font-weight: 600; letter-spacing: .03em; }
+    @-webkit-keyframes breathe { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.03); } }
+    @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    @-webkit-keyframes scan { 0%,100% { top: 6%; opacity: .2; } 50% { top: 93%; opacity: 1; } }
+    @keyframes scan { 0%,100% { top: 6%; opacity: .2; } 50% { top: 93%; opacity: 1; } }
+
+    /* ---------- Pulsante finale THE TEMPLE + gif ---------- */
+    #cta {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      padding: 26px 16px 22px; padding-bottom: calc(22px + env(safe-area-inset-bottom));
+      text-align: center;
+      background: -webkit-linear-gradient(bottom, rgba(0,0,0,.85) 0%, rgba(0,0,0,.55) 65%, rgba(0,0,0,0) 100%);
+      background: linear-gradient(0deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.55) 65%, rgba(0,0,0,0) 100%);
+      -webkit-animation: rise .5s ease-out both; animation: rise .5s ease-out both;
+    }
+    .cta-link { position: relative; display: inline-block; padding: 6px 62px 6px 0; text-decoration: none; }
+    .cta-logo {
+      width: 230px; max-width: 62vw; height: auto; display: block;
+      -webkit-filter: drop-shadow(0 0 12px rgba(232,182,90,.55)); filter: drop-shadow(0 0 12px rgba(232,182,90,.55));
+      -webkit-animation: pulse 1.2s ease-in-out infinite; animation: pulse 1.2s ease-in-out infinite;
+    }
+    .cta-gif { position: absolute; right: -6px; bottom: -22px; width: 80px; height: 80px; }
+    @-webkit-keyframes pulse { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.06); } }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+    @-webkit-keyframes rise { from { opacity: 0; -webkit-transform: translateY(40px); } to { opacity: 1; -webkit-transform: none; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+
+    /* =====================================================
+       LANDING "DICEMBRE AL TEMPLE"
+       ===================================================== */
+    @font-face {
+      font-family: "TempleGothic";
+      src: url("unifrakturcook-700.woff2") format("woff2"), url("unifrakturcook-700.woff") format("woff");
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+    /* Quando la landing è attiva la pagina torna scorrevole */
+    html.mode-landing, html.mode-landing body {
+      height: auto !important; min-height: 100%; overflow: auto !important; overflow-x: hidden !important; position: static !important;
+      background: #0e0a07; -webkit-user-select: auto; user-select: auto;
+    }
+    #landing { position: relative; color: #f3e6cf; padding-bottom: env(safe-area-inset-bottom);
+      -webkit-animation: fadeIn .6s ease-out both; animation: fadeIn .6s ease-out both; }
+    #landing * { box-sizing: border-box; }
+    .glow {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 8%,  rgba(232,170,80,.28) 0, rgba(232,170,80,0) 32%),
+        radial-gradient(circle at 92% 30%, rgba(232,170,80,.16) 0, rgba(232,170,80,0) 28%),
+        radial-gradient(circle at 15% 85%, rgba(190,60,40,.18) 0, rgba(190,60,40,0) 30%),
+        radial-gradient(circle at 50% 0%,  #2a190b 0, #0e0a07 70%);
+    }
+    .hero { text-align: center; padding: 34px 18px 8px; padding-top: calc(34px + env(safe-area-inset-top)); }
+    .logo { width: 58%; max-width: 230px; height: auto;
+      -webkit-filter: drop-shadow(0 4px 12px rgba(0,0,0,.8)); filter: drop-shadow(0 4px 12px rgba(0,0,0,.8));
+      -webkit-animation: fadeDown .8s ease-out both; animation: fadeDown .8s ease-out both; }
+    .title { margin: 14px 0 0; font-family: "TempleGothic", "UnifrakturCook", "Old English Text MT", Georgia, serif;
+      font-weight: 700; line-height: .95; letter-spacing: .01em;
+      -webkit-animation: fadeUp .9s .15s ease-out both; animation: fadeUp .9s .15s ease-out both; }
+    .title span { display: block; color: #d88f4a; }
+    .t-small { font-size: 40px; font-size: 11vw; }
+    .t-big   { font-size: 68px; font-size: 19vw; }
+    @media (min-width: 520px) { .t-small { font-size: 56px; } .t-big { font-size: 98px; } }
+    @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+      .title span {
+        background: -webkit-linear-gradient(top, #ffd9a0 0%, #e39a52 38%, #a85524 62%, #f0b878 100%);
+        background: linear-gradient(180deg, #ffd9a0 0%, #e39a52 38%, #a85524 62%, #f0b878 100%);
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
+        -webkit-filter: drop-shadow(0 3px 0 #2a1406) drop-shadow(0 0 14px rgba(232,150,70,.35));
+        filter: drop-shadow(0 3px 0 #2a1406) drop-shadow(0 0 14px rgba(232,150,70,.35));
+        padding: 0 .08em;
+      }
+    }
+    .divider { margin: 18px auto 6px; width: 70%; max-width: 320px; height: 2px; position: relative;
+      background: -webkit-linear-gradient(left, rgba(232,182,90,0), #e8b65a, rgba(232,182,90,0));
+      background: linear-gradient(90deg, rgba(232,182,90,0), #e8b65a, rgba(232,182,90,0)); }
+    .divider span { position: absolute; left: 50%; top: -4px; width: 10px; height: 10px; margin-left: -5px;
+      background: #ffe3a1; -webkit-transform: rotate(45deg); transform: rotate(45deg);
+      box-shadow: 0 0 12px 3px rgba(255,210,120,.7); }
+
+    .gallery { width: 100%; max-width: 560px; margin: 0 auto; padding: 18px 16px 4px; }
+    .card { margin: 0 0 26px; border-radius: 16px; overflow: hidden; background: #1a120b;
+      border: 1px solid rgba(232,182,90,.35);
+      box-shadow: 0 14px 34px rgba(0,0,0,.6), 0 0 22px rgba(232,182,90,.12); }
+    .card img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+
+    .info { text-align: center; padding: 6px 16px 10px; }
+    .info .btn-gold, .info .btn-ghost { display: block; width: 100%; max-width: 360px; min-width: 0;
+      margin: 0 auto 12px; padding: 15px 20px; font-size: 16px; }
+    .info .btn-gold { letter-spacing: .04em; }
+    .info .btn-ghost { color: #f3e6cf; font-weight: 600; border-color: rgba(232,182,90,.5); background: rgba(0,0,0,.3); }
+    .footer { text-align: center; font-size: 13px; color: #a8936f; padding: 18px 16px 90px; line-height: 1.6; }
+    .footer a { color: #e8b65a; text-decoration: none; }
+
+    .reveal { opacity: 0; -webkit-transform: translateY(28px); transform: translateY(28px);
+      -webkit-transition: opacity .7s ease-out, -webkit-transform .7s ease-out;
+      transition: opacity .7s ease-out, transform .7s ease-out; }
+    .reveal.in { opacity: 1; -webkit-transform: none; transform: none; }
+    @-webkit-keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @-webkit-keyframes fadeDown { from { opacity: 0; -webkit-transform: translateY(-16px); } to { opacity: 1; -webkit-transform: none; } }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+    @-webkit-keyframes fadeUp { from { opacity: 0; -webkit-transform: translateY(16px); } to { opacity: 1; -webkit-transform: none; } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Pulsante musica ---------- */
+    .music-btn {
+      position: fixed; right: 16px; bottom: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40;
+      -webkit-appearance: none; appearance: none; cursor: pointer;
+      height: 52px; min-width: 52px; padding: 0 16px; border-radius: 26px; border: 1px solid rgba(232,182,90,.6);
+      background: rgba(20,13,7,.85); color: #ffe3a1; font-size: 15px; font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0,0,0,.5);
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    }
+    .music-btn .eq { display: inline-block; height: 18px; margin-right: 8px; }
+    .music-btn .eq i { display: inline-block; width: 3px; height: 18px; margin: 0 1px; background: #e8b65a; border-radius: 2px;
+      -webkit-transform-origin: bottom; transform-origin: bottom; -webkit-transform: scaleY(.25); transform: scaleY(.25); }
+    .music-btn.playing .eq i { -webkit-animation: eq .9s ease-in-out infinite; animation: eq .9s ease-in-out infinite; }
+    .music-btn.playing .eq i:nth-child(2) { -webkit-animation-delay: .2s; animation-delay: .2s; }
+    .music-btn.playing .eq i:nth-child(3) { -webkit-animation-delay: .4s; animation-delay: .4s; }
+    .music-btn.playing .eq i:nth-child(4) { -webkit-animation-delay: .1s; animation-delay: .1s; }
+    @-webkit-keyframes eq { 0%,100% { -webkit-transform: scaleY(.25); } 50% { -webkit-transform: scaleY(1); } }
+    @keyframes eq { 0%,100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+
+    /* ---------- Lightbox ---------- */
+    .lightbox { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(0,0,0,.92); display: none;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; }
+    .lightbox.open { display: -webkit-box; display: -webkit-flex; display: flex; }
+    .lightbox img { max-width: 96%; max-height: 92%; border-radius: 8px; }
+    .lb-close { position: absolute; right: 18px; top: 10px; top: calc(10px + env(safe-area-inset-top)); font-size: 40px; line-height: 1; color: #fff; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scan-frame, .scan-line, .cta-logo, .logo, .title, #landing { -webkit-animation: none; animation: none; }
+      .reveal { opacity: 1; -webkit-transform: none; transform: none; -webkit-transition: none; transition: none; }
+    }
+  </style>
 </head>
 <body>
 
-  <!-- ===== Schermata iniziale (serve un tocco per sbloccare audio e fotocamera su iOS) ===== -->
+  <!-- ================= AR ================= -->
+
+  <!-- Schermata iniziale: il tocco sblocca fotocamera, audio del video e musica (necessario su iOS) -->
   <div id="start-screen" class="screen">
     <div class="start-box">
       <img class="start-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
       <p class="start-text">Inquadra la pagina con la fotocamera<br>e guarda il video in realtà aumentata</p>
-      <button id="start-btn" class="btn-gold" type="button" disabled>
-        <span id="start-btn-label">Caricamento…</span>
-      </button>
+      <button id="start-btn" class="btn-gold" type="button" disabled><span id="start-btn-label">Caricamento…</span></button>
       <p class="start-hint">🔊 Alza il volume · consenti l'accesso alla fotocamera</p>
     </div>
   </div>
 
-  <!-- ===== Mirino di scansione con angoli bianchi ===== -->
+  <!-- Mirino di scansione con angoli bianchi -->
   <div id="scan-ui" class="hidden" aria-hidden="true">
     <div class="scan-frame">
       <span class="corner tl"></span><span class="corner tr"></span>
@@ -168,39 +271,36 @@ body { background: transparent; }
     <p class="scan-text">Inquadra la pagina</p>
   </div>
 
-  <!-- ===== Avvio fotocamera ===== -->
   <div id="loading-ui" class="screen hidden">
     <div class="spinner"></div>
     <p>Avvio fotocamera…</p>
   </div>
 
-  <!-- ===== Pulsante finale: THE TEMPLE + gif "clicca qui" ===== -->
+  <!-- Fine video: THE TEMPLE + gif "clicca qui" -->
   <div id="cta" class="hidden">
-    <a id="cta-link" href="dicembre.html" class="cta-link" aria-label="Scopri Dicembre al Temple">
+    <a id="cta-link" href="#dicembre" class="cta-link" aria-label="Scopri Dicembre al Temple">
       <img class="cta-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
       <img class="cta-gif" src="clicca-qui.gif" alt="Clicca qui" width="80" height="80">
-    </a>
+    </a><br>
     <button id="replay-btn" class="btn-ghost" type="button">↻ Rivedi il video</button>
   </div>
 
-  <!-- ===== Errori (fotocamera negata / browser non compatibile) ===== -->
+  <!-- Errori (fotocamera negata / browser non compatibile) -->
   <div id="error-ui" class="screen hidden">
     <div class="start-box">
       <img class="start-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
       <p id="error-text" class="start-text"></p>
-      <button id="retry-btn" class="btn-gold" type="button">Riprova</button>
-      <a class="btn-ghost" href="dicembre.html">Vai a Dicembre al Temple →</a>
+      <button id="retry-btn" class="btn-gold" type="button">Riprova</button><br>
+      <a id="skip-link" class="btn-ghost" href="#dicembre">Vai a Dicembre al Temple →</a>
     </div>
   </div>
 
-  <!-- Il video sta FUORI da a-assets: su iOS a-assets può bloccarsi in attesa del caricamento -->
-  <video id="temple-video"
-         src="video_temple.mp4"
-         poster="video_poster.jpg"
-         preload="auto"
-         playsinline webkit-playsinline
-         x5-playsinline x5-video-player-type="h5"
-         style="display:none"></video>
+  <!-- Video fuori da a-assets: su iOS a-assets può bloccarsi in attesa del caricamento -->
+  <video id="temple-video" src="video_temple.mp4" poster="video_poster.jpg" preload="auto"
+         playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" style="display:none"></video>
+
+  <!-- Musica della landing -->
+  <audio id="music" src="jingle_bells.mp3" preload="auto" loop></audio>
 
   <a-scene id="ar-scene"
            mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
@@ -218,210 +318,358 @@ body { background: transparent; }
               cursor="fuse: false; rayOrigin: mouse"
               raycaster="far: 10000; objects: .clickable"></a-camera>
 
-    <!-- Target: la pagina del Temple (rapporto 288x524) → larghezza 1, altezza ≈ 1.82 -->
+    <!-- Target: la pagina del Temple (288x524) → larghezza 1, altezza ≈ 1.82 -->
     <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- Video verticale 720x1280 → 1 x 1.778 -->
       <a-plane id="video-plane" width="1" height="1.7778" position="0 0 0.01"
                material="shader: flat; src: #temple-video; side: front" visible="false"></a-plane>
 
-      <!-- Logo cliccabile che appare a fine video (con fondo scuro per staccarlo dalla pagina) -->
+      <!-- Logo cliccabile a fine video, con fondo scuro per staccarlo dalla pagina -->
       <a-entity id="logo-group" position="0 0 0.05" visible="false">
         <a-plane class="clickable" width="1.02" height="0.56" position="0 0 -0.01"
                  material="shader: flat; color: #0e0a07; opacity: 0.88; transparent: true"></a-plane>
-        <a-image id="logo-plane" class="clickable" src="#logo-tex"
-                 width="0.9" height="0.338"
+        <a-image id="logo-plane" class="clickable" src="#logo-tex" width="0.9" height="0.338"
                  material="shader: flat; transparent: true; alphaTest: 0.05"
                  animation__pulse="property: scale; from: 1 1 1; to: 1.08 1.08 1; dur: 700; dir: alternate; loop: true; easing: easeInOutSine; enabled: false"></a-image>
       </a-entity>
     </a-entity>
   </a-scene>
 
+  <!-- ================= LANDING ================= -->
+  <div id="landing" class="hidden">
+    <div class="glow" aria-hidden="true"></div>
+
+    <header class="hero">
+      <img class="logo" src="logo_temple.png" alt="The Temple – Est. 1996" width="293" height="110">
+      <h1 class="title">
+        <span class="t-small">Dicembre al</span>
+        <span class="t-big">Temple</span>
+      </h1>
+      <div class="divider" aria-hidden="true"><span></span></div>
+    </header>
+
+    <main class="gallery">
+      <figure class="card reveal">
+        <img src="dicembre-1.jpg" alt="Dicembre al Temple: segnate le date, 19 e 22 dicembre" width="1080" height="1073">
+      </figure>
+      <figure class="card reveal">
+        <img src="dicembre-2.jpg" alt="The Temple 30 anni: sabato 19 dicembre dalle 15:00, tornano in console tutti i DJ" width="521" height="640" loading="lazy">
+      </figure>
+      <figure class="card reveal">
+        <img src="dicembre-3.jpg" alt="Tombolata: lunedì 22 dicembre ore 21:00, solo su prenotazione" width="488" height="640" loading="lazy">
+      </figure>
+    </main>
+
+    <section class="info reveal">
+      <a class="btn-gold" href="tel:+390523384648">📞 Chiama e prenota</a>
+      <a class="btn-ghost" href="https://maps.google.com/?q=The+Temple+Via+X+Giugno+98+Piacenza" target="_blank" rel="noopener">📍 Via X Giugno 98, Piacenza</a>
+    </section>
+
+    <footer class="footer">
+      The Temple Risto Pub · Est. 1996<br>
+      <a href="tel:+390523384648">0523 384648</a>
+    </footer>
+
+    <button id="music-btn" class="music-btn" type="button" aria-label="Musica">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span id="music-label">Musica</span>
+    </button>
+
+    <div id="lightbox" class="lightbox" aria-hidden="true">
+      <img id="lightbox-img" alt="">
+      <span class="lb-close" aria-label="Chiudi">×</span>
+    </div>
+  </div>
+
   <script>
-/* The Temple – logica AR (ES5: funziona anche su browser datati) */
-(function () {
-  'use strict';
+  /* The Temple – logica AR + landing (ES5: funziona anche su browser datati) */
+  (function () {
+    'use strict';
 
-  var LANDING_URL = 'dicembre.html';
+    function $(id) { return document.getElementById(id); }
+    function show(el) { el.classList.remove('hidden'); }
+    function hide(el) { el.classList.add('hidden'); }
 
-  function $(id) { return document.getElementById(id); }
-  function show(el) { el.classList.remove('hidden'); }
-  function hide(el) { el.classList.add('hidden'); }
+    var startScreen = $('start-screen'), startBtn = $('start-btn'), startLbl = $('start-btn-label');
+    var scanUI = $('scan-ui'), loadingUI = $('loading-ui'), cta = $('cta');
+    var errorUI = $('error-ui'), errorText = $('error-text');
+    var video = $('temple-video'), music = $('music');
+    var scene = $('ar-scene'), target = $('target');
+    var videoPlane = $('video-plane'), logoPlane = $('logo-plane'), logoGroup = $('logo-group');
+    var landing = $('landing'), musicBtn = $('music-btn'), musicLbl = $('music-label');
 
-  var startScreen = $('start-screen');
-  var startBtn = $('start-btn');
-  var startLbl = $('start-btn-label');
-  var scanUI = $('scan-ui');
-  var loadingUI = $('loading-ui');
-  var cta = $('cta');
-  var errorUI = $('error-ui');
-  var errorText = $('error-text');
-  var video = $('temple-video');
-  var scene = $('ar-scene');
-  var target = $('target');
-  var videoPlane = $('video-plane');
-  var logoPlane = $('logo-plane');
-  var logoGroup = $('logo-group');
+    var state = { started: false, targetVisible: false, ended: false, landing: false, musicWanted: true };
 
-  var state = { started: false, targetVisible: false, ended: false };
+    var ua = navigator.userAgent || '';
+    var isInApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(ua);
+    var hasCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-  /* ---------- Controllo compatibilità ---------- */
-  var ua = navigator.userAgent || '';
-  var isInApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(ua);
-  var hasCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    /* =====================================================
+       MUSICA
+       ===================================================== */
+    function safePlay(media, onFail) {
+      try {
+        var p = media.play();
+        if (p && typeof p['catch'] === 'function') p['catch'](function () { if (onFail) onFail(); });
+      } catch (e) { if (onFail) onFail(); }
+    }
 
-  function showError(msg) {
-    hide(startScreen); hide(loadingUI); hide(scanUI); hide(cta);
-    errorText.innerHTML = msg;
-    show(errorUI);
-  }
+    // Sblocca un elemento audio/video durante un tocco (poi può partire da solo anche su iOS)
+    function unlock(media) {
+      try {
+        var p = media.play();
+        var stop = function () { media.pause(); try { media.currentTime = 0; } catch (e) {} };
+        if (p && typeof p.then === 'function') p.then(stop)['catch'](function () {});
+        else stop();
+      } catch (e) {}
+    }
 
-  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    showError('Questa esperienza richiede una connessione sicura (https).');
-    return;
-  }
-  if (!hasCamera) {
-    showError(isInApp
-      ? 'Apri questa pagina nel browser del telefono:<br><b>tocca ⋯ e scegli “Apri in ' + (isIOS ? 'Safari' : 'Chrome') + '”</b>.'
-      : 'Il tuo browser non supporta la fotocamera.<br>Apri la pagina con <b>' + (isIOS ? 'Safari' : 'Chrome') + '</b> aggiornato.');
-    $('retry-btn').style.display = 'none';
-    return;
-  }
+    var fadeTimer = null;
+    function fadeIn() {
+      // il volume è regolabile su Android; su iOS viene ignorato (nessun problema)
+      clearInterval(fadeTimer);
+      try { music.volume = 0.05; } catch (e) {}
+      fadeTimer = setInterval(function () {
+        try { music.volume = Math.min(1, music.volume + 0.08); } catch (e) {}
+        if (music.volume >= 1) clearInterval(fadeTimer);
+      }, 80);
+    }
 
-  /* ---------- Pronto quando la scena A-Frame è caricata ---------- */
-  function enableStart() {
-    startBtn.disabled = false;
-    startLbl.textContent = 'Avvia esperienza';
-  }
-  if (scene.hasLoaded) enableStart(); else scene.addEventListener('loaded', enableStart);
+    function updateMusicBtn() {
+      var playing = !music.paused;
+      musicBtn.className = 'music-btn' + (playing ? ' playing' : '');
+      musicLbl.textContent = playing ? 'Musica on' : '🎵 Tocca per la musica';
+    }
 
-  /* ---------- Sblocca il video con il tocco (obbligatorio su iOS per l'audio) ---------- */
-  function unlockVideo() {
-    try {
-      video.muted = false;
-      var p = video.play();
-      var stop = function () { video.pause(); try { video.currentTime = 0; } catch (e) {} };
-      if (p && typeof p.then === 'function') p.then(stop)['catch'](function () {});
-      else stop();
-    } catch (e) {}
-  }
+    function startMusic() {
+      state.musicWanted = true;
+      fadeIn();
+      safePlay(music, function () { updateMusicBtn(); armFirstTouch(); });
+    }
 
-  startBtn.addEventListener('click', function () {
-    if (state.started) return;
-    state.started = true;
-    unlockVideo();
-    hide(startScreen);
-    show(loadingUI);
-    var sys = scene.systems['mindar-image-system'];
-    try { sys.start(); } catch (e) { onArError(); }
-  });
+    // Se il browser ha bloccato l'avvio automatico, la musica parte al primo tocco sulla pagina
+    var armed = false;
+    function armFirstTouch() {
+      if (armed) return; armed = true;
+      var go = function (e) {
+        if (e && e.target && (e.target === musicBtn || musicBtn.contains(e.target))) return;
+        document.removeEventListener('touchend', go, true);
+        document.removeEventListener('click', go, true);
+        armed = false;
+        if (state.musicWanted && music.paused) startMusic();
+      };
+      document.addEventListener('touchend', go, true);
+      document.addEventListener('click', go, true);
+    }
 
-  /* ---------- Eventi MindAR ---------- */
-  scene.addEventListener('arReady', function () {
-    hide(loadingUI);
-    if (!state.ended) show(scanUI);
-  });
+    music.addEventListener('play', updateMusicBtn);
+    music.addEventListener('pause', updateMusicBtn);
 
-  function onArError() {
-    showError('Non riesco ad accedere alla fotocamera.<br><br>' +
-      (isIOS
-        ? 'Vai in <b>Impostazioni › Safari › Fotocamera</b> e scegli “Consenti”, poi riprova.'
-        : 'Tocca il lucchetto 🔒 nella barra dell’indirizzo, consenti la <b>Fotocamera</b> e riprova.'));
-  }
-  scene.addEventListener('arError', onArError);
-  $('retry-btn').addEventListener('click', function () { location.reload(); });
+    musicBtn.addEventListener('click', function () {
+      if (music.paused) { startMusic(); }
+      else { state.musicWanted = false; music.pause(); }
+    });
 
-  /* ---------- Riproduzione video ---------- */
-  function playVideo() {
-    var p = video.play();
-    if (p && typeof p['catch'] === 'function') {
-      p['catch'](function () {
-        // Se il browser blocca l'audio, parte muto + pulsante per attivarlo
-        video.muted = true;
-        video.play();
-        showUnmute();
+    // Musica in pausa se si esce dall'app / si blocca il telefono, ripresa al ritorno
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (!video.paused) video.pause();
+        if (!music.paused) music.pause();
+      } else if (state.landing && state.musicWanted) {
+        safePlay(music);
+      }
+    });
+
+    /* =====================================================
+       LANDING
+       ===================================================== */
+    function stopAR() {
+      try { video.pause(); } catch (e) {}
+      // fuori dall'evento di tocco: spegne la fotocamera e libera la memoria grafica
+      setTimeout(function () {
+        try {
+          var sys = scene.systems && scene.systems['mindar-image-system'];
+          if (sys && sys.video && sys.controller) sys.stop();
+        } catch (e) {}
+        try { scene.pause(); if (scene.renderer) scene.renderer.setAnimationLoop(null); } catch (e) {}
+      }, 60);
+      scene.style.display = 'none';
+      var html = document.documentElement;
+      html.classList.remove('a-fullscreen'); html.classList.remove('a-html');
+      document.body.classList.remove('a-body');
+      hide(startScreen); hide(scanUI); hide(loadingUI); hide(cta); hide(errorUI);
+    }
+
+    var revealReady = false;
+    function setupReveal() {
+      if (revealReady) return; revealReady = true;
+      var items = landing.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) { entries[i].target.classList.add('in'); io.unobserve(entries[i].target); }
+          }
+        }, { rootMargin: '0px 0px -8% 0px' });
+        for (var i = 0; i < items.length; i++) io.observe(items[i]);
+      } else {
+        for (var j = 0; j < items.length; j++) items[j].classList.add('in');
+      }
+    }
+
+    function showLanding(withMusic) {
+      if (state.landing) return;
+      state.landing = true;
+      stopAR();
+      document.documentElement.classList.add('mode-landing');
+      show(landing);
+      window.scrollTo(0, 0);
+      setupReveal();
+      updateMusicBtn();
+      if (withMusic) startMusic(); else armFirstTouch();
+      if (location.hash !== '#dicembre' && window.history && history.pushState) {
+        try { history.pushState({ landing: 1 }, '', '#dicembre'); } catch (e) {}
+      }
+    }
+
+    // "Indietro" dalla landing → ricarica l'esperienza AR da capo
+    window.addEventListener('popstate', function () {
+      if (state.landing && location.hash !== '#dicembre') location.reload();
+    });
+    // iOS ripristina la pagina dalla cache con fotocamera congelata: ricarica
+    window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
+    // Lightbox foto
+    var lb = $('lightbox'), lbImg = $('lightbox-img');
+    var imgs = landing.querySelectorAll('.card img');
+    for (var k = 0; k < imgs.length; k++) {
+      imgs[k].addEventListener('click', function () {
+        lbImg.src = this.currentSrc || this.src; lbImg.alt = this.alt;
+        lb.className = 'lightbox open'; lb.setAttribute('aria-hidden', 'false');
       });
     }
-  }
+    lb.addEventListener('click', function () { lb.className = 'lightbox'; lb.setAttribute('aria-hidden', 'true'); });
 
-  var unmuteBtn = null;
-  function showUnmute() {
-    if (unmuteBtn) return;
-    unmuteBtn = document.createElement('button');
-    unmuteBtn.className = 'btn-ghost';
-    unmuteBtn.type = 'button';
-    unmuteBtn.textContent = '🔇 Tocca per attivare l’audio';
-    unmuteBtn.style.cssText = 'position:fixed;top:16px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:40;margin:0';
-    unmuteBtn.addEventListener('click', function () {
-      video.muted = false; video.play();
-      unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null;
+    // Precarica foto e carattere mentre l'utente guarda il logo finale
+    var preloaded = false;
+    function preloadLanding() {
+      if (preloaded) return; preloaded = true;
+      ['dicembre-1.jpg', 'dicembre-2.jpg', 'dicembre-3.jpg'].forEach(function (src) { var i = new Image(); i.src = src; });
+      var l = document.createElement('link');
+      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.href = 'unifrakturcook-700.woff2'; l.crossOrigin = 'anonymous';
+      document.head.appendChild(l);
+    }
+
+    // Link diretto a index.html#dicembre → apre subito la landing (la musica parte al primo tocco)
+    if (location.hash === '#dicembre') { showLanding(false); return; }
+
+    /* =====================================================
+       AR
+       ===================================================== */
+    function showError(msg, canRetry) {
+      hide(startScreen); hide(loadingUI); hide(scanUI); hide(cta);
+      errorText.innerHTML = msg;
+      $('retry-btn').style.display = canRetry ? '' : 'none';
+      show(errorUI);
+    }
+
+    $('skip-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
+    $('retry-btn').addEventListener('click', function () { location.reload(); });
+
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+      showError('Questa esperienza richiede una connessione sicura (https).', false);
+      return;
+    }
+    if (!hasCamera) {
+      showError(isInApp
+        ? 'Apri questa pagina nel browser del telefono:<br><b>tocca ⋯ e scegli “Apri in ' + (isIOS ? 'Safari' : 'Chrome') + '”</b>.'
+        : 'Il tuo browser non supporta la fotocamera.<br>Apri la pagina con <b>' + (isIOS ? 'Safari' : 'Chrome') + '</b> aggiornato.', false);
+      return;
+    }
+
+    function enableStart() { startBtn.disabled = false; startLbl.textContent = 'Avvia esperienza'; }
+    if (scene.hasLoaded) enableStart(); else scene.addEventListener('loaded', enableStart);
+
+    function onArError() {
+      showError('Non riesco ad accedere alla fotocamera.<br><br>' +
+        (isIOS
+          ? 'Vai in <b>Impostazioni › Safari › Fotocamera</b> e scegli “Consenti”, poi riprova.'
+          : 'Tocca il lucchetto 🔒 nella barra dell’indirizzo, consenti la <b>Fotocamera</b> e riprova.'), true);
+    }
+
+    startBtn.addEventListener('click', function () {
+      if (state.started) return;
+      state.started = true;
+      video.muted = false;
+      unlock(video);   // audio del video
+      unlock(music);   // musica della landing
+      hide(startScreen);
+      show(loadingUI);
+      try { scene.systems['mindar-image-system'].start(); } catch (e) { onArError(); }
     });
-    document.body.appendChild(unmuteBtn);
-  }
 
-  target.addEventListener('targetFound', function () {
-    state.targetVisible = true;
-    hide(scanUI);
-    if (state.ended) return;
-    videoPlane.setAttribute('visible', true);
-    playVideo();
-  });
+    scene.addEventListener('arReady', function () { hide(loadingUI); if (!state.ended) show(scanUI); });
+    scene.addEventListener('arError', onArError);
 
-  target.addEventListener('targetLost', function () {
-    state.targetVisible = false;
-    if (state.ended) return;
-    video.pause();
-    show(scanUI);
-  });
+    // Video: se l'audio viene bloccato parte muto con pulsante per attivarlo
+    var unmuteBtn = null;
+    function showUnmute() {
+      if (unmuteBtn) return;
+      unmuteBtn = document.createElement('button');
+      unmuteBtn.className = 'btn-ghost'; unmuteBtn.type = 'button';
+      unmuteBtn.textContent = '🔇 Tocca per attivare l’audio';
+      unmuteBtn.style.cssText = 'position:fixed;top:16px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:40;margin:0';
+      unmuteBtn.addEventListener('click', function () {
+        video.muted = false; safePlay(video);
+        unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null;
+      });
+      document.body.appendChild(unmuteBtn);
+    }
+    function removeUnmute() { if (unmuteBtn) { unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null; } }
 
-  video.addEventListener('ended', function () {
-    state.ended = true;
-    hide(scanUI);
-    videoPlane.setAttribute('visible', false);
-    logoGroup.setAttribute('visible', true);
-    logoPlane.setAttribute('animation__pulse', 'enabled', true);
-    show(cta);
-    prefetchLanding();
-  });
+    function playVideo() {
+      safePlay(video, function () { video.muted = true; safePlay(video); showUnmute(); });
+    }
 
-  /* ---------- Rivedi il video ---------- */
-  $('replay-btn').addEventListener('click', function () {
-    state.ended = false;
-    hide(cta);
-    logoGroup.setAttribute('visible', false);
-    try { video.currentTime = 0; } catch (e) {}
-    if (state.targetVisible) {
+    target.addEventListener('targetFound', function () {
+      state.targetVisible = true;
+      hide(scanUI);
+      if (state.ended || state.landing) return;
       videoPlane.setAttribute('visible', true);
       playVideo();
-    } else {
-      show(scanUI);
-    }
-  });
-
-  /* ---------- Click sul logo 3D ---------- */
-  logoGroup.addEventListener('click', function () {
-    if (state.ended) goLanding();
-  });
-
-  function goLanding() { window.location.href = LANDING_URL; }
-
-  /* Pre-carica la landing mentre l'utente guarda il logo */
-  var prefetched = false;
-  function prefetchLanding() {
-    if (prefetched) return; prefetched = true;
-    ['dicembre.html', 'dicembre-1.jpg'].forEach(function (href) {
-      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = href;
-      document.head.appendChild(l);
     });
-  }
 
-  /* ---------- Gestione app in background / tasto indietro ---------- */
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden && !video.paused) video.pause();
-  });
-  // iOS rimette la pagina dalla cache col "indietro" con la fotocamera congelata: ricarica
-  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
-})();
-</script>
+    target.addEventListener('targetLost', function () {
+      state.targetVisible = false;
+      if (state.ended || state.landing) return;
+      video.pause();
+      show(scanUI);
+    });
+
+    video.addEventListener('ended', function () {
+      state.ended = true;
+      removeUnmute();
+      hide(scanUI);
+      videoPlane.setAttribute('visible', false);
+      logoGroup.setAttribute('visible', true);
+      logoPlane.setAttribute('animation__pulse', 'enabled', true);
+      show(cta);
+      preloadLanding();
+    });
+
+    $('replay-btn').addEventListener('click', function () {
+      state.ended = false;
+      hide(cta);
+      logoGroup.setAttribute('visible', false);
+      try { video.currentTime = 0; } catch (e) {}
+      if (state.targetVisible) { videoPlane.setAttribute('visible', true); playVideo(); }
+      else show(scanUI);
+    });
+
+    // Tocco sul logo (pulsante in basso o logo 3D sulla pagina) → landing + musica
+    $('cta-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
+    logoGroup.addEventListener('click', function () { if (state.ended) showLanding(true); });
+  })();
+  </script>
 </body>
 </html>
