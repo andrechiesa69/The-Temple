@@ -9,54 +9,79 @@
   <meta name="format-detection" content="telephone=no">
   <title>The Temple – Dicembre al Temple</title>
   <meta name="description" content="Inquadra la pagina del Temple e scopri Dicembre al Temple: 19 dicembre festa dei 30 anni, 22 dicembre Tombolata. Via X Giugno 98, Piacenza.">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
-  <link rel="icon" type="image/png" href="apple-touch-icon.png?v=5">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
+  <link rel="icon" type="image/png" href="apple-touch-icon.png?v=6">
 
   <!-- A-Frame e MindAR devono stare nel <head>, prima della scena -->
-  <script src="aframe.min.js?v=5"></script>
-  <script src="mindar-image-aframe.min.js?v=5"></script>
+  <script src="aframe.min.js?v=6"></script>
+  <script src="mindar-image-aframe.min.js?v=6"></script>
   <script>
     /* Versione del sito (visibile in basso nella schermata iniziale) */
-    window.TEMPLE_VERSION = '5';
-    /* Video disegnato su canvas → texture.
-       Evita il bug di Chrome Android (rettangolo nero sul video) che si ha
-       usando il video direttamente come texture 3D. */
-    AFRAME.registerComponent('canvas-video', {
-      schema: { src: { type: 'selector' }, poster: { type: 'string' }, width: { default: 432 }, height: { default: 768 } },
-      init: function () {
-        var c = document.createElement('canvas');
-        c.width = this.data.width; c.height = this.data.height;
-        this.canvas = c;
-        // willReadFrequently = canvas gestito dal processore: non passa dal percorso grafico difettoso di alcuni Android
-        this.ctx = c.getContext('2d', { alpha: false, willReadFrequently: true });
-        this.frames = 0;
-        this.ctx.fillStyle = '#000'; this.ctx.fillRect(0, 0, c.width, c.height);
-        var tex = new THREE.CanvasTexture(c);
-        if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding;
-        tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
-        this.tex = tex; this.lastTime = -1;
-        var self = this;
-        if (this.data.poster) {
-          var img = new Image();
-          img.onload = function () { self.ctx.drawImage(img, 0, 0, c.width, c.height); tex.needsUpdate = true; };
-          img.src = this.data.poster;
+    window.TEMPLE_VERSION = '6';
+    /* Il video e il logo NON sono disegnati in 3D (WebGL): su molti Android il disegno 3D
+       sopra la fotocamera produce zone nere. Sono normali elementi HTML che, a ogni fotogramma,
+       vengono "stirati" sui 4 angoli della pagina inquadrata (trasformazione CSS matrix3d). */
+    function templeHomography(W, H, p) {
+      var src = [0, 0, W, 0, W, H, 0, H], A = [], i, j, k;
+      for (i = 0; i < 4; i++) {
+        var x = src[2 * i], y = src[2 * i + 1], X = p[2 * i], Y = p[2 * i + 1];
+        A.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
+        A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
+      }
+      for (i = 0; i < 8; i++) {               // eliminazione di Gauss con pivot
+        var max = i;
+        for (j = i + 1; j < 8; j++) if (Math.abs(A[j][i]) > Math.abs(A[max][i])) max = j;
+        var t = A[i]; A[i] = A[max]; A[max] = t;
+        if (Math.abs(A[i][i]) < 1e-10) return null;
+        for (j = i + 1; j < 8; j++) {
+          var f = A[j][i] / A[i][i];
+          for (k = i; k < 9; k++) A[j][k] -= f * A[i][k];
         }
-        this.applyMap = this.applyMap.bind(this);
-        this.el.addEventListener('object3dset', this.applyMap);
-        this.applyMap();
+      }
+      var h = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (i = 7; i >= 0; i--) {
+        var sum = A[i][8];
+        for (j = i + 1; j < 8; j++) sum -= A[i][j] * h[j];
+        h[i] = sum / A[i][i];
+      }
+      return [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, 1];
+    }
+
+    AFRAME.registerComponent('html-follow', {
+      schema: {
+        overlay: { type: 'selector' },
+        width: { default: 1 }, height: { default: 1.7778 },     // misura sulla pagina (larghezza pagina = 1)
+        boxW: { default: 576 }, boxH: { default: 1024 }        // misura dell'elemento HTML
       },
-      applyMap: function () {
-        var mesh = this.el.getObject3D('mesh');
-        if (mesh && mesh.material && mesh.material.map !== this.tex) {
-          mesh.material.map = this.tex; mesh.material.color.set('#ffffff'); mesh.material.needsUpdate = true;
-        }
+      init: function () {
+        var w = this.data.width / 2, h = this.data.height / 2;
+        this.corners = [[-w, h], [w, h], [w, -h], [-w, -h]];   // alto-sx, alto-dx, basso-dx, basso-sx
+        this.v = new THREE.Vector3();
+        this.pts = [0, 0, 0, 0, 0, 0, 0, 0];
+        this.shown = false;
+      },
+      setShown: function (on) {
+        if (on === this.shown) return;
+        this.shown = on;
+        this.data.overlay.style.visibility = on ? 'visible' : 'hidden';
       },
       tick: function () {
-        var v = this.data.src;
-        if (!v || v.readyState < 2 || !this.el.object3D.visible) return;
-        if (v.currentTime === this.lastTime) return;   // disegna solo i fotogrammi nuovi
-        this.lastTime = v.currentTime;
-        try { this.ctx.drawImage(v, 0, 0, this.canvas.width, this.canvas.height); this.tex.needsUpdate = true; this.frames++; } catch (e) {}
+        var ov = this.data.overlay, obj = this.el.object3D, scene = this.el.sceneEl;
+        var cam = scene.camera, r = scene.renderer;
+        if (!ov || !cam || !r || !obj.visible || ov.getAttribute('data-active') !== '1') { this.setShown(false); return; }
+        obj.updateMatrixWorld(true); cam.updateMatrixWorld(true);
+        var rect = r.domElement.getBoundingClientRect();
+        for (var i = 0; i < 4; i++) {
+          this.v.set(this.corners[i][0], this.corners[i][1], 0).applyMatrix4(obj.matrixWorld).project(cam);
+          if (this.v.z > 1 || this.v.z < -1) { this.setShown(false); return; }
+          this.pts[2 * i] = rect.left + (this.v.x + 1) / 2 * rect.width;
+          this.pts[2 * i + 1] = rect.top + (1 - this.v.y) / 2 * rect.height;
+        }
+        var m = templeHomography(this.data.boxW, this.data.boxH, this.pts);
+        if (!m) { this.setShown(false); return; }
+        var css = 'matrix3d(' + m.join(',') + ')';
+        ov.style.webkitTransform = css; ov.style.transform = css;
+        this.setShown(true);
       }
     });
   </script>
@@ -77,6 +102,27 @@
     body { background: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .hidden { display: none !important; }
     #ar-scene, .a-canvas { position: absolute !important; top: 0; left: 0; }
+    /* La scena 3D serve solo a riconoscere la pagina: non disegna nulla, quindi la nascondiamo */
+    .a-canvas { visibility: hidden !important; }
+
+    /* ---------- Video + logo agganciati alla pagina ---------- */
+    #ar-overlay {
+      position: fixed; left: 0; top: 0; width: 576px; height: 1024px; z-index: 10;
+      -webkit-transform-origin: 0 0; transform-origin: 0 0;
+      visibility: hidden; pointer-events: none;
+      -webkit-backface-visibility: hidden; backface-visibility: hidden;
+    }
+    #temple-video { display: block; width: 100%; height: 100%; object-fit: fill; background: #000; visibility: hidden; }
+    #ar-logo {
+      position: absolute; left: -1%; width: 102%; top: 50%; height: 322px; margin-top: -161px;
+      background: rgba(246,234,210,.95); pointer-events: auto; cursor: pointer;
+      display: -webkit-box; display: -webkit-flex; display: flex;
+      -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+      -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    }
+    #ar-logo img.ar-logo-img { width: 88%; height: auto;
+      -webkit-animation: pulse 1.2s ease-in-out infinite; animation: pulse 1.2s ease-in-out infinite; }
+    #ar-logo img.ar-logo-gif { position: absolute; right: 1%; bottom: -16%; width: 120px; height: 120px; }
 
     /* =====================================================
        AR – schermate
@@ -188,7 +234,7 @@
        ===================================================== */
     @font-face {
       font-family: "TempleGothic";
-      src: url("unifrakturcook-700.woff2?v=5") format("woff2"), url("unifrakturcook-700.woff?v=5") format("woff");
+      src: url("unifrakturcook-700.woff2?v=6") format("woff2"), url("unifrakturcook-700.woff?v=6") format("woff");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     /* Quando la landing è attiva la pagina torna scorrevole */
@@ -310,11 +356,11 @@
   <!-- Schermata iniziale: il tocco sblocca fotocamera, audio del video e musica (necessario su iOS) -->
   <div id="start-screen" class="screen">
     <div class="start-box">
-      <img class="start-logo" src="logo_temple.png?v=5" alt="The Temple" width="293" height="110">
+      <img class="start-logo" src="logo_temple.png?v=6" alt="The Temple" width="293" height="110">
       <p class="start-text">Inquadra la pagina con la fotocamera<br>e guarda il video in realtà aumentata</p>
       <button id="start-btn" class="btn-gold" type="button" disabled><span id="start-btn-label">Caricamento…</span></button>
       <p class="start-hint">🔊 Alza il volume · consenti l'accesso alla fotocamera</p>
-      <p class="version">versione 5</p>
+      <p class="version">versione 6</p>
     </div>
   </div>
 
@@ -336,8 +382,8 @@
   <!-- Fine video: THE TEMPLE + gif "clicca qui" -->
   <div id="cta" class="hidden">
     <a id="cta-link" href="#dicembre" class="cta-link" aria-label="Scopri Dicembre al Temple">
-      <img class="cta-logo" src="logo_temple.png?v=5" alt="The Temple" width="293" height="110">
-      <img class="cta-gif" src="clicca-qui.gif?v=5" alt="Clicca qui" width="80" height="80">
+      <img class="cta-logo" src="logo_temple.png?v=6" alt="The Temple" width="293" height="110">
+      <img class="cta-gif" src="clicca-qui.gif?v=6" alt="Clicca qui" width="80" height="80">
     </a><br>
     <button id="replay-btn" class="btn-ghost" type="button">↻ Rivedi il video</button>
   </div>
@@ -345,53 +391,39 @@
   <!-- Errori (fotocamera negata / browser non compatibile) -->
   <div id="error-ui" class="screen hidden">
     <div class="start-box">
-      <img class="start-logo" src="logo_temple.png?v=5" alt="The Temple" width="293" height="110">
+      <img class="start-logo" src="logo_temple.png?v=6" alt="The Temple" width="293" height="110">
       <p id="error-text" class="start-text"></p>
       <button id="retry-btn" class="btn-gold" type="button">Riprova</button><br>
       <a id="skip-link" class="btn-ghost" href="#dicembre">Vai a Dicembre al Temple →</a>
     </div>
   </div>
 
-  <!-- Video fuori da a-assets: su iOS a-assets può bloccarsi in attesa del caricamento -->
-  <video id="temple-video" src="video_temple.mp4?v=5" poster="video_poster.jpg?v=5" preload="auto"
-         playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"
-         style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-10"></video>
+  <!-- Video e logo: elementi HTML che seguono la pagina inquadrata -->
+  <div id="ar-overlay" data-active="0">
+    <video id="temple-video" src="video_temple.mp4?v=6" poster="video_poster.jpg?v=6" preload="auto"
+           playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"></video>
+    <div id="ar-logo" class="hidden" role="button" aria-label="Scopri Dicembre al Temple">
+      <img class="ar-logo-img" src="logo_temple.png?v=6" alt="The Temple" width="293" height="110">
+      <img class="ar-logo-gif" src="clicca-qui.gif?v=6" alt="Clicca qui" width="120" height="120">
+    </div>
+  </div>
 
   <!-- Musica della landing: per cambiarla sostituisci il file musica.mp3 -->
-  <audio id="music" src="musica.mp3?v=5" preload="auto" loop></audio>
+  <audio id="music" src="musica.mp3?v=6" preload="auto" loop></audio>
 
   <a-scene id="ar-scene"
-           mindar-image="imageTargetSrc: targets.mind?v=5; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
-           color-space="sRGB"
-           renderer="colorManagement: true; antialias: false; precision: medium"
+           mindar-image="imageTargetSrc: targets.mind?v=6; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
+           renderer="antialias: false; alpha: true"
            xr-mode-ui="enabled: false"
            device-orientation-permission-ui="enabled: false"
            loading-screen="enabled: false">
 
-    <a-assets timeout="3000">
-      <img id="logo-tex" src="logo_temple.png?v=5">
-    </a-assets>
+    <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
 
-    <a-camera position="0 0 0" look-controls="enabled: false"
-              cursor="fuse: false; rayOrigin: mouse"
-              raycaster="far: 10000; objects: .clickable"></a-camera>
-
-    <!-- Target: la pagina del Temple (288x524) → larghezza 1, altezza ≈ 1.82 -->
-    <a-entity id="target" mindar-image-target="targetIndex: 0">
-      <!-- Video verticale 720x1280 → 1 x 1.778 -->
-      <a-plane id="video-plane" width="1" height="1.7778" position="0 0 0.01"
-               material="shader: flat; color: #ffffff; side: front"
-               canvas-video="src: #temple-video; poster: video_poster.jpg?v=5" visible="false"></a-plane>
-
-      <!-- Logo cliccabile a fine video, su fondo chiaro per farlo leggere bene -->
-      <a-entity id="logo-group" position="0 0 0.05" visible="false">
-        <a-plane class="clickable" width="1.02" height="0.56" position="0 0 -0.01"
-                 material="shader: flat; color: #f6ead2; opacity: 0.95; transparent: true"></a-plane>
-        <a-image id="logo-plane" class="clickable" src="#logo-tex" width="0.9" height="0.338"
-                 material="shader: flat; transparent: true; alphaTest: 0.05"
-                 animation__pulse="property: scale; from: 1 1 1; to: 1.08 1.08 1; dur: 700; dir: alternate; loop: true; easing: easeInOutSine; enabled: false"></a-image>
-      </a-entity>
-    </a-entity>
+    <!-- Target: la pagina del Temple (288x524) → larghezza 1, altezza ≈ 1.82.
+         Il video (576x1024) viene agganciato a un rettangolo 1 x 1.778 al centro della pagina -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0"
+              html-follow="overlay: #ar-overlay; width: 1; height: 1.7778; boxW: 576; boxH: 1024"></a-entity>
   </a-scene>
 
   <!-- ================= LANDING ================= -->
@@ -399,7 +431,7 @@
     <div class="glow" aria-hidden="true"></div>
 
     <header class="hero">
-      <img class="logo" src="logo_temple.png?v=5" alt="The Temple – Est. 1996" width="293" height="110">
+      <img class="logo" src="logo_temple.png?v=6" alt="The Temple – Est. 1996" width="293" height="110">
       <h1 class="title">
         <span class="t-small">Dicembre al</span>
         <span class="t-big">Temple</span>
@@ -409,13 +441,13 @@
 
     <main class="gallery">
       <figure class="card reveal">
-        <img src="dicembre-1.jpg?v=5" alt="Dicembre al Temple: segnate le date, 19 e 22 dicembre" width="1080" height="1073">
+        <img src="dicembre-1.jpg?v=6" alt="Dicembre al Temple: segnate le date, 19 e 22 dicembre" width="1080" height="1073">
       </figure>
       <figure class="card reveal">
-        <img src="dicembre-2.jpg?v=5" alt="The Temple 30 anni: sabato 19 dicembre dalle 15:00, tornano in console tutti i DJ" width="521" height="640" loading="lazy">
+        <img src="dicembre-2.jpg?v=6" alt="The Temple 30 anni: sabato 19 dicembre dalle 15:00, tornano in console tutti i DJ" width="521" height="640" loading="lazy">
       </figure>
       <figure class="card reveal">
-        <img src="dicembre-3.jpg?v=5" alt="Tombolata: lunedì 22 dicembre ore 21:00, solo su prenotazione" width="488" height="640" loading="lazy">
+        <img src="dicembre-3.jpg?v=6" alt="Tombolata: lunedì 22 dicembre ore 21:00, solo su prenotazione" width="488" height="640" loading="lazy">
       </figure>
     </main>
 
@@ -455,7 +487,9 @@
     var errorUI = $('error-ui'), errorText = $('error-text');
     var video = $('temple-video'), music = $('music');
     var scene = $('ar-scene'), target = $('target');
-    var videoPlane = $('video-plane'), logoPlane = $('logo-plane'), logoGroup = $('logo-group');
+    var overlay = $('ar-overlay'), arLogo = $('ar-logo');
+    function setVideoShown(on) { video.style.visibility = on ? 'visible' : 'hidden'; }
+    function setLogoShown(on) { if (on) show(arLogo); else hide(arLogo); }
     var landing = $('landing'), musicBtn = $('music-btn'), musicLbl = $('music-label');
 
     var state = { arRunning: false, targetVisible: false, ended: false, landing: false, musicWanted: true };
@@ -575,9 +609,8 @@
       state.ended = false;
       removeUnmute();
       hide(cta);
-      logoGroup.setAttribute('visible', false);
-      logoPlane.setAttribute('animation__pulse', 'enabled', false);
-      videoPlane.setAttribute('visible', false);
+      setLogoShown(false);
+      setVideoShown(false);
       try { video.pause(); video.currentTime = 0; } catch (e) {}
     }
 
@@ -591,6 +624,7 @@
       unlock(video);   // audio del video
       unlock(music);   // musica della landing
       hide(startScreen); hide(errorUI);
+      overlay.setAttribute('data-active', '1');
       show(loadingUI);
       var run = function () {
         try { arSystem().start(); } catch (e) { onArError(); }
@@ -602,6 +636,8 @@
     function stopAR() {
       state.arRunning = false;
       state.targetVisible = false;
+      overlay.setAttribute('data-active', '0');
+      overlay.style.visibility = 'hidden';
       try { video.pause(); } catch (e) {}
       hide(startScreen); hide(scanUI); hide(loadingUI); hide(cta); hide(errorUI);
       scene.style.display = 'none';
@@ -621,7 +657,13 @@
       catch (e) { var ev = document.createEvent('UIEvents'); ev.initUIEvent('resize', true, false, window, 0); window.dispatchEvent(ev); }
     }
 
+    function resetTarget() {
+      try { target.components['mindar-image-target'].updateWorldMatrix(null); } catch (e) {}
+    }
     scene.addEventListener('arReady', function () {
+      // nuova sessione fotocamera: azzera eventuali risultati vecchi rimasti in sospeso
+      resetTarget();
+      state.targetVisible = false;
       hide(loadingUI);
       if (!state.ended && !state.landing) show(scanUI);
     });
@@ -659,7 +701,7 @@
       if (state.landing) return;
       hide(scanUI);
       if (state.ended) return;
-      videoPlane.setAttribute('visible', true);
+      setVideoShown(true);
       playVideo();
     });
 
@@ -675,22 +717,21 @@
       state.ended = true;
       removeUnmute();
       hide(scanUI);
-      videoPlane.setAttribute('visible', false);
-      logoGroup.setAttribute('visible', true);
-      logoPlane.setAttribute('animation__pulse', 'enabled', true);
+      setVideoShown(false);
+      setLogoShown(true);
       show(cta);
       preloadLanding();
     });
 
     $('replay-btn').addEventListener('click', function () {
       resetVideo();
-      if (state.targetVisible) { videoPlane.setAttribute('visible', true); playVideo(); }
+      if (state.targetVisible) { setVideoShown(true); playVideo(); }
       else show(scanUI);
     });
 
     // Tocco sul logo (in basso o sulla pagina) → landing + musica
     $('cta-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
-    logoGroup.addEventListener('click', function () { if (state.ended && !state.landing) showLanding(true); });
+    arLogo.addEventListener('click', function () { if (state.ended && !state.landing) showLanding(true); });
 
     /* =====================================================
        LANDING
@@ -781,9 +822,9 @@
     var preloaded = false;
     function preloadLanding() {
       if (preloaded) return; preloaded = true;
-      ['dicembre-1.jpg?v=5', 'dicembre-2.jpg?v=5', 'dicembre-3.jpg?v=5'].forEach(function (src) { var i = new Image(); i.src = src; });
+      ['dicembre-1.jpg?v=6', 'dicembre-2.jpg?v=6', 'dicembre-3.jpg?v=6'].forEach(function (src) { var i = new Image(); i.src = src; });
       var l = document.createElement('link');
-      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.href = 'unifrakturcook-700.woff2?v=5'; l.crossOrigin = 'anonymous';
+      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.href = 'unifrakturcook-700.woff2?v=6'; l.crossOrigin = 'anonymous';
       document.head.appendChild(l);
     }
 
@@ -799,14 +840,13 @@
         gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl ? gl.getParameter(gl.RENDERER) : 'no webgl');
       } catch (e) {}
       setInterval(function () {
-        var cv = videoPlane.components && videoPlane.components['canvas-video'];
         dbg.textContent =
           'versione ' + window.TEMPLE_VERSION + '\n' +
           'GPU: ' + gpu + '\n' +
           'video: ' + video.videoWidth + 'x' + video.videoHeight + ' stato ' + video.readyState +
           ' t=' + video.currentTime.toFixed(1) + (video.paused ? ' pausa' : ' play') + '\n' +
           'fotogrammi decodificati: ' + (video.webkitDecodedFrameCount === undefined ? '?' : video.webkitDecodedFrameCount) +
-          ' · disegnati: ' + (cv ? cv.frames : '?') + '\n' +
+          ' · overlay: ' + overlay.style.visibility + '\n' +
           'pagina trovata: ' + state.targetVisible + '\n' + navigator.userAgent;
       }, 500);
     }

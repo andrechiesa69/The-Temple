@@ -36,15 +36,15 @@ Dopo un aggiornamento, se il telefono mostra ancora la versione vecchia, ricaric
 
 ## Compatibilità
 iOS 12+ (Safari) · iOS 14.3+ (Chrome e browser interni) · Android 7+ (Chrome, Samsung Internet).
-Il video è codificato a 576×1024 (profilo Baseline, senza B-frame): una dimensione che tutti i decoder video Android gestiscono.
-Su Android il video viene disegnato in un modo compatibile con tutti i processori grafici (evita il rettangolo nero).
+Il video e il logo finale **non** sono disegnati in 3D (WebGL): sono normali elementi della pagina web che, a ogni fotogramma, vengono agganciati ai 4 angoli della pagina inquadrata. Così si evitano le zone nere che il disegno 3D sopra la fotocamera produce su molti Android. La parte 3D (MindAR) serve solo a riconoscere dove si trova la pagina.
+Il video è codificato a 576×1024 (profilo Baseline): una dimensione che tutti i telefoni gestiscono.
 
 ## Versione e diagnostica
-- In basso nella schermata iniziale c'è scritto **versione 5**: se non lo vedi, il telefono sta usando una copia vecchia (aspetta 10 minuti o apri in incognito).
+- In basso nella schermata iniziale c'è scritto **versione 6**: se non lo vedi, il telefono sta usando una copia vecchia (aspetta 10 minuti o apri in incognito).
 - Aggiungendo **?debug** all'indirizzo (es. `https://TUO-UTENTE.github.io/NOME-REPO/?debug`) compare in alto un riquadro verde con versione, scheda grafica, dimensione del video e fotogrammi: utile da fotografare se qualcosa non va.
-- Se modifichi i file, cambia `?v=5` in `index.html` (es. `?v=6`) così i telefoni scaricano i file nuovi.
+- Se modifichi i file, cambia `?v=6` in `index.html` (es. `?v=7`) così i telefoni scaricano i file nuovi.
 
 ## Modifiche frequenti
-- **Video**: sostituisci `video_temple.mp4` (H.264 Baseline verticale 576×1024). Se cambia formato, aggiorna `height` di `#video-plane` in `index.html` (= altezza ÷ larghezza) e `width`/`height` di `canvas-video`.
+- **Video**: sostituisci `video_temple.mp4` (H.264 Baseline verticale 576×1024). Se cambia formato, in `index.html` aggiorna `html-follow` (height = altezza ÷ larghezza; boxW/boxH = pixel del video) e le misure di `#ar-overlay`.
 - **Pagina da inquadrare**: ricompila su https://hiukim.github.io/mind-ar-js-doc/tools/compile e sostituisci `targets.mind`.
 - **Titolo tutto maiuscolo**: in `index.html` aggiungi `text-transform: uppercase;` alla regola `.title`.
