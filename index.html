@@ -15,6 +15,46 @@
   <!-- A-Frame e MindAR devono stare nel <head>, prima della scena -->
   <script src="aframe.min.js"></script>
   <script src="mindar-image-aframe.min.js"></script>
+  <script>
+    /* Video disegnato su canvas → texture.
+       Evita il bug di Chrome Android (rettangolo nero sul video) che si ha
+       usando il video direttamente come texture 3D. */
+    AFRAME.registerComponent('canvas-video', {
+      schema: { src: { type: 'selector' }, poster: { type: 'string' }, width: { default: 540 }, height: { default: 960 } },
+      init: function () {
+        var c = document.createElement('canvas');
+        c.width = this.data.width; c.height = this.data.height;
+        this.canvas = c; this.ctx = c.getContext('2d');
+        this.ctx.fillStyle = '#000'; this.ctx.fillRect(0, 0, c.width, c.height);
+        var tex = new THREE.CanvasTexture(c);
+        if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding;
+        tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+        this.tex = tex; this.lastTime = -1;
+        var self = this;
+        if (this.data.poster) {
+          var img = new Image();
+          img.onload = function () { self.ctx.drawImage(img, 0, 0, c.width, c.height); tex.needsUpdate = true; };
+          img.src = this.data.poster;
+        }
+        this.applyMap = this.applyMap.bind(this);
+        this.el.addEventListener('object3dset', this.applyMap);
+        this.applyMap();
+      },
+      applyMap: function () {
+        var mesh = this.el.getObject3D('mesh');
+        if (mesh && mesh.material && mesh.material.map !== this.tex) {
+          mesh.material.map = this.tex; mesh.material.color.set('#ffffff'); mesh.material.needsUpdate = true;
+        }
+      },
+      tick: function () {
+        var v = this.data.src;
+        if (!v || v.readyState < 2 || !this.el.object3D.visible) return;
+        if (v.currentTime === this.lastTime) return;   // disegna solo i fotogrammi nuovi
+        this.lastTime = v.currentTime;
+        try { this.ctx.drawImage(v, 0, 0, this.canvas.width, this.canvas.height); this.tex.needsUpdate = true; } catch (e) {}
+      }
+    });
+  </script>
 
   <style>
     /* =====================================================
@@ -199,6 +239,14 @@
       margin: 0 auto 12px; padding: 15px 20px; font-size: 16px; }
     .info .btn-gold { letter-spacing: .04em; }
     .info .btn-ghost { color: #f3e6cf; font-weight: 600; border-color: rgba(232,182,90,.5); background: rgba(0,0,0,.3); }
+    .btn-ar {
+      -webkit-appearance: none; appearance: none; cursor: pointer;
+      display: block; width: 100%; max-width: 360px; margin: 4px auto 14px; padding: 16px 20px;
+      border-radius: 40px; border: 2px solid #e8b65a; background: rgba(232,182,90,.12);
+      color: #ffe3a1; font-size: 16px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+      box-shadow: 0 0 18px rgba(232,182,90,.25);
+    }
+    .btn-ar:active { -webkit-transform: scale(.97); transform: scale(.97); }
     .footer { text-align: center; font-size: 13px; color: #a8936f; padding: 18px 16px 90px; line-height: 1.6; }
     .footer a { color: #e8b65a; text-decoration: none; }
 
@@ -297,16 +345,17 @@
 
   <!-- Video fuori da a-assets: su iOS a-assets può bloccarsi in attesa del caricamento -->
   <video id="temple-video" src="video_temple.mp4" poster="video_poster.jpg" preload="auto"
-         playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" style="display:none"></video>
+         playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"
+         style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-10"></video>
 
-  <!-- Musica della landing -->
-  <audio id="music" src="jingle_bells.mp3" preload="auto" loop></audio>
+  <!-- Musica della landing: per cambiarla sostituisci il file musica.mp3 -->
+  <audio id="music" src="musica.mp3" preload="auto" loop></audio>
 
   <a-scene id="ar-scene"
            mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
            color-space="sRGB"
            renderer="colorManagement: true; antialias: false; precision: medium"
-           vr-mode-ui="enabled: false"
+           xr-mode-ui="enabled: false"
            device-orientation-permission-ui="enabled: false"
            loading-screen="enabled: false">
 
@@ -322,12 +371,13 @@
     <a-entity id="target" mindar-image-target="targetIndex: 0">
       <!-- Video verticale 720x1280 → 1 x 1.778 -->
       <a-plane id="video-plane" width="1" height="1.7778" position="0 0 0.01"
-               material="shader: flat; src: #temple-video; side: front" visible="false"></a-plane>
+               material="shader: flat; color: #ffffff; side: front"
+               canvas-video="src: #temple-video; poster: video_poster.jpg" visible="false"></a-plane>
 
-      <!-- Logo cliccabile a fine video, con fondo scuro per staccarlo dalla pagina -->
+      <!-- Logo cliccabile a fine video, su fondo chiaro per farlo leggere bene -->
       <a-entity id="logo-group" position="0 0 0.05" visible="false">
         <a-plane class="clickable" width="1.02" height="0.56" position="0 0 -0.01"
-                 material="shader: flat; color: #0e0a07; opacity: 0.88; transparent: true"></a-plane>
+                 material="shader: flat; color: #f6ead2; opacity: 0.95; transparent: true"></a-plane>
         <a-image id="logo-plane" class="clickable" src="#logo-tex" width="0.9" height="0.338"
                  material="shader: flat; transparent: true; alphaTest: 0.05"
                  animation__pulse="property: scale; from: 1 1 1; to: 1.08 1.08 1; dur: 700; dir: alternate; loop: true; easing: easeInOutSine; enabled: false"></a-image>
@@ -361,6 +411,7 @@
     </main>
 
     <section class="info reveal">
+      <button id="back-ar-btn" class="btn-ar" type="button">📷 Torna alla realtà aumentata</button>
       <a class="btn-gold" href="tel:+390523384648">📞 Chiama e prenota</a>
       <a class="btn-ghost" href="https://maps.google.com/?q=The+Temple+Via+X+Giugno+98+Piacenza" target="_blank" rel="noopener">📍 Via X Giugno 98, Piacenza</a>
     </section>
@@ -398,15 +449,16 @@
     var videoPlane = $('video-plane'), logoPlane = $('logo-plane'), logoGroup = $('logo-group');
     var landing = $('landing'), musicBtn = $('music-btn'), musicLbl = $('music-label');
 
-    var state = { started: false, targetVisible: false, ended: false, landing: false, musicWanted: true };
+    var state = { arRunning: false, targetVisible: false, ended: false, landing: false, musicWanted: true };
 
     var ua = navigator.userAgent || '';
     var isInApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(ua);
     var hasCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 
     /* =====================================================
-       MUSICA
+       AUDIO: utilità
        ===================================================== */
     function safePlay(media, onFail) {
       try {
@@ -415,7 +467,7 @@
       } catch (e) { if (onFail) onFail(); }
     }
 
-    // Sblocca un elemento audio/video durante un tocco (poi può partire da solo anche su iOS)
+    // Sblocca un elemento audio/video durante un tocco: dopo può partire da solo anche su iOS/Android
     function unlock(media) {
       try {
         var p = media.play();
@@ -425,9 +477,11 @@
       } catch (e) {}
     }
 
+    /* =====================================================
+       MUSICA
+       ===================================================== */
     var fadeTimer = null;
     function fadeIn() {
-      // il volume è regolabile su Android; su iOS viene ignorato (nessun problema)
       clearInterval(fadeTimer);
       try { music.volume = 0.05; } catch (e) {}
       fadeTimer = setInterval(function () {
@@ -448,59 +502,190 @@
       safePlay(music, function () { updateMusicBtn(); armFirstTouch(); });
     }
 
-    // Se il browser ha bloccato l'avvio automatico, la musica parte al primo tocco sulla pagina
+    function stopMusic() {
+      clearInterval(fadeTimer);
+      try { music.pause(); } catch (e) {}
+    }
+
+    // Se il browser blocca l'avvio automatico, la musica parte al primo tocco sulla landing
     var armed = false;
+    function firstTouch(e) {
+      if (e && e.target && (e.target === musicBtn || musicBtn.contains(e.target) || e.target.id === 'back-ar-btn')) return;
+      disarm();
+      if (state.landing && state.musicWanted && music.paused) startMusic();
+    }
     function armFirstTouch() {
       if (armed) return; armed = true;
-      var go = function (e) {
-        if (e && e.target && (e.target === musicBtn || musicBtn.contains(e.target))) return;
-        document.removeEventListener('touchend', go, true);
-        document.removeEventListener('click', go, true);
-        armed = false;
-        if (state.musicWanted && music.paused) startMusic();
-      };
-      document.addEventListener('touchend', go, true);
-      document.addEventListener('click', go, true);
+      document.addEventListener('touchend', firstTouch, true);
+      document.addEventListener('click', firstTouch, true);
+    }
+    function disarm() {
+      armed = false;
+      document.removeEventListener('touchend', firstTouch, true);
+      document.removeEventListener('click', firstTouch, true);
     }
 
     music.addEventListener('play', updateMusicBtn);
     music.addEventListener('pause', updateMusicBtn);
-
     musicBtn.addEventListener('click', function () {
-      if (music.paused) { startMusic(); }
-      else { state.musicWanted = false; music.pause(); }
+      if (music.paused) startMusic();
+      else { state.musicWanted = false; stopMusic(); }
     });
 
-    // Musica in pausa se si esce dall'app / si blocca il telefono, ripresa al ritorno
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) {
-        if (!video.paused) video.pause();
-        if (!music.paused) music.pause();
-      } else if (state.landing && state.musicWanted) {
-        safePlay(music);
+    /* =====================================================
+       AR
+       ===================================================== */
+    function showError(msg, canRetry) {
+      hide(startScreen); hide(loadingUI); hide(scanUI); hide(cta);
+      errorText.innerHTML = msg;
+      $('retry-btn').style.display = canRetry ? '' : 'none';
+      show(errorUI);
+    }
+
+    function compatibilityError() {
+      if (!isSecure) return 'Questa esperienza richiede una connessione sicura (https).';
+      if (!hasCamera) {
+        return isInApp
+          ? 'Apri questa pagina nel browser del telefono:<br><b>tocca ⋯ e scegli “Apri in ' + (isIOS ? 'Safari' : 'Chrome') + '”</b>.'
+          : 'Il tuo browser non supporta la fotocamera.<br>Apri la pagina con <b>' + (isIOS ? 'Safari' : 'Chrome') + '</b> aggiornato.';
       }
+      return '';
+    }
+
+    function onArError() {
+      state.arRunning = false;
+      showError('Non riesco ad accedere alla fotocamera.<br><br>' +
+        (isIOS
+          ? 'Vai in <b>Impostazioni › Safari › Fotocamera</b> e scegli “Consenti”, poi riprova.'
+          : 'Tocca il lucchetto 🔒 nella barra dell’indirizzo, consenti la <b>Fotocamera</b> e riprova.'), true);
+    }
+
+    function arSystem() { return scene.systems && scene.systems['mindar-image-system']; }
+
+    function resetVideo() {
+      state.ended = false;
+      removeUnmute();
+      hide(cta);
+      logoGroup.setAttribute('visible', false);
+      logoPlane.setAttribute('animation__pulse', 'enabled', false);
+      videoPlane.setAttribute('visible', false);
+      try { video.pause(); video.currentTime = 0; } catch (e) {}
+    }
+
+    // Avvia (o riavvia) fotocamera e riconoscimento. Va chiamata dentro un tocco.
+    function startAR() {
+      var err = compatibilityError();
+      if (err) { showError(err, false); return; }
+      if (state.arRunning) return;
+      state.arRunning = true;
+      video.muted = false;
+      unlock(video);   // audio del video
+      unlock(music);   // musica della landing
+      hide(startScreen); hide(errorUI);
+      show(loadingUI);
+      var run = function () {
+        try { arSystem().start(); } catch (e) { onArError(); }
+      };
+      if (scene.hasLoaded) run(); else scene.addEventListener('loaded', run);
+    }
+
+    // Spegne la fotocamera (quando si va alla landing)
+    function stopAR() {
+      state.arRunning = false;
+      state.targetVisible = false;
+      try { video.pause(); } catch (e) {}
+      hide(startScreen); hide(scanUI); hide(loadingUI); hide(cta); hide(errorUI);
+      scene.style.display = 'none';
+      setTimeout(function () {
+        try {
+          var sys = arSystem();
+          if (sys && sys.video && sys.video.srcObject && sys.controller) sys.stop();
+        } catch (e) {}
+        // azzera il riconoscimento: al ritorno la pagina viene "trovata" di nuovo e il video riparte
+        try { target.components['mindar-image-target'].updateWorldMatrix(null); } catch (e) {}
+        try { scene.pause(); if (scene.renderer) scene.renderer.setAnimationLoop(null); } catch (e) {}
+      }, 60);
+    }
+
+    function fireResize() {
+      try { window.dispatchEvent(new Event('resize')); }
+      catch (e) { var ev = document.createEvent('UIEvents'); ev.initUIEvent('resize', true, false, window, 0); window.dispatchEvent(ev); }
+    }
+
+    scene.addEventListener('arReady', function () {
+      hide(loadingUI);
+      if (!state.ended && !state.landing) show(scanUI);
     });
+    scene.addEventListener('arError', onArError);
+
+    startBtn.addEventListener('click', startAR);
+    $('retry-btn').addEventListener('click', function () { location.reload(); });
+    $('skip-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
+
+    function enableStart() { startBtn.disabled = false; startLbl.textContent = 'Avvia esperienza'; }
+    if (scene.hasLoaded) enableStart(); else scene.addEventListener('loaded', enableStart);
+
+    /* ---------- Video sulla pagina ---------- */
+    var unmuteBtn = null;
+    function showUnmute() {
+      if (unmuteBtn) return;
+      unmuteBtn = document.createElement('button');
+      unmuteBtn.className = 'btn-ghost'; unmuteBtn.type = 'button';
+      unmuteBtn.textContent = '🔇 Tocca per attivare l’audio';
+      unmuteBtn.style.cssText = 'position:fixed;top:16px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:40;margin:0';
+      unmuteBtn.addEventListener('click', function () {
+        video.muted = false; safePlay(video);
+        removeUnmute();
+      });
+      document.body.appendChild(unmuteBtn);
+    }
+    function removeUnmute() { if (unmuteBtn && unmuteBtn.parentNode) unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null; }
+
+    function playVideo() {
+      safePlay(video, function () { video.muted = true; safePlay(video); showUnmute(); });
+    }
+
+    target.addEventListener('targetFound', function () {
+      state.targetVisible = true;
+      if (state.landing) return;
+      hide(scanUI);
+      if (state.ended) return;
+      videoPlane.setAttribute('visible', true);
+      playVideo();
+    });
+
+    target.addEventListener('targetLost', function () {
+      state.targetVisible = false;
+      if (state.ended || state.landing) return;
+      video.pause();
+      show(scanUI);
+    });
+
+    video.addEventListener('ended', function () {
+      if (state.landing) return;
+      state.ended = true;
+      removeUnmute();
+      hide(scanUI);
+      videoPlane.setAttribute('visible', false);
+      logoGroup.setAttribute('visible', true);
+      logoPlane.setAttribute('animation__pulse', 'enabled', true);
+      show(cta);
+      preloadLanding();
+    });
+
+    $('replay-btn').addEventListener('click', function () {
+      resetVideo();
+      if (state.targetVisible) { videoPlane.setAttribute('visible', true); playVideo(); }
+      else show(scanUI);
+    });
+
+    // Tocco sul logo (in basso o sulla pagina) → landing + musica
+    $('cta-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
+    logoGroup.addEventListener('click', function () { if (state.ended && !state.landing) showLanding(true); });
 
     /* =====================================================
        LANDING
        ===================================================== */
-    function stopAR() {
-      try { video.pause(); } catch (e) {}
-      // fuori dall'evento di tocco: spegne la fotocamera e libera la memoria grafica
-      setTimeout(function () {
-        try {
-          var sys = scene.systems && scene.systems['mindar-image-system'];
-          if (sys && sys.video && sys.controller) sys.stop();
-        } catch (e) {}
-        try { scene.pause(); if (scene.renderer) scene.renderer.setAnimationLoop(null); } catch (e) {}
-      }, 60);
-      scene.style.display = 'none';
-      var html = document.documentElement;
-      html.classList.remove('a-fullscreen'); html.classList.remove('a-html');
-      document.body.classList.remove('a-body');
-      hide(startScreen); hide(scanUI); hide(loadingUI); hide(cta); hide(errorUI);
-    }
-
     var revealReady = false;
     function setupReveal() {
       if (revealReady) return; revealReady = true;
@@ -520,24 +705,57 @@
     function showLanding(withMusic) {
       if (state.landing) return;
       state.landing = true;
+      if (withMusic) startMusic(); else { updateMusicBtn(); armFirstTouch(); }  // subito, dentro il tocco
       stopAR();
       document.documentElement.classList.add('mode-landing');
       show(landing);
       window.scrollTo(0, 0);
       setupReveal();
-      updateMusicBtn();
-      if (withMusic) startMusic(); else armFirstTouch();
       if (location.hash !== '#dicembre' && window.history && history.pushState) {
         try { history.pushState({ landing: 1 }, '', '#dicembre'); } catch (e) {}
       }
     }
 
-    // "Indietro" dalla landing → ricarica l'esperienza AR da capo
+    // Pulsante "TORNA ALLA REALTÀ AUMENTATA" → di nuovo fotocamera + video da capo
+    function backToAR() {
+      if (!state.landing) return;
+      var err = compatibilityError();
+      if (err) { alert(err.replace(/<[^>]+>/g, '')); return; }
+      state.landing = false;
+      disarm();
+      stopMusic();
+      hide(landing);
+      document.documentElement.classList.remove('mode-landing');
+      window.scrollTo(0, 0);
+      if (location.hash === '#dicembre' && window.history && history.replaceState) {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      }
+      resetVideo();
+      scene.style.display = '';
+      try { scene.play(); if (scene.renderer) scene.renderer.setAnimationLoop(scene.render); } catch (e) {}
+      fireResize();
+      startAR();                          // dentro il tocco: sblocca audio e riaccende la fotocamera
+    }
+    $('back-ar-btn').addEventListener('click', backToAR);
+
+    // "Indietro" del browser dalla landing → ricarica l'esperienza AR da capo
     window.addEventListener('popstate', function () {
       if (state.landing && location.hash !== '#dicembre') location.reload();
     });
     // iOS ripristina la pagina dalla cache con fotocamera congelata: ricarica
     window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
+    // Pausa di video e musica se si esce dall'app / si blocca il telefono
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (!video.paused) video.pause();
+        if (!music.paused) music.pause();
+      } else if (state.landing && state.musicWanted) {
+        safePlay(music);
+      } else if (!state.landing && state.targetVisible && !state.ended) {
+        safePlay(video);
+      }
+    });
 
     // Lightbox foto
     var lb = $('lightbox'), lbImg = $('lightbox-img');
@@ -560,115 +778,15 @@
       document.head.appendChild(l);
     }
 
-    // Link diretto a index.html#dicembre → apre subito la landing (la musica parte al primo tocco)
-    if (location.hash === '#dicembre') { showLanding(false); return; }
-
     /* =====================================================
-       AR
+       AVVIO
        ===================================================== */
-    function showError(msg, canRetry) {
-      hide(startScreen); hide(loadingUI); hide(scanUI); hide(cta);
-      errorText.innerHTML = msg;
-      $('retry-btn').style.display = canRetry ? '' : 'none';
-      show(errorUI);
+    if (location.hash === '#dicembre') {
+      showLanding(false);                 // link diretto: musica al primo tocco
+    } else {
+      var err0 = compatibilityError();
+      if (err0) showError(err0, false);
     }
-
-    $('skip-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
-    $('retry-btn').addEventListener('click', function () { location.reload(); });
-
-    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-      showError('Questa esperienza richiede una connessione sicura (https).', false);
-      return;
-    }
-    if (!hasCamera) {
-      showError(isInApp
-        ? 'Apri questa pagina nel browser del telefono:<br><b>tocca ⋯ e scegli “Apri in ' + (isIOS ? 'Safari' : 'Chrome') + '”</b>.'
-        : 'Il tuo browser non supporta la fotocamera.<br>Apri la pagina con <b>' + (isIOS ? 'Safari' : 'Chrome') + '</b> aggiornato.', false);
-      return;
-    }
-
-    function enableStart() { startBtn.disabled = false; startLbl.textContent = 'Avvia esperienza'; }
-    if (scene.hasLoaded) enableStart(); else scene.addEventListener('loaded', enableStart);
-
-    function onArError() {
-      showError('Non riesco ad accedere alla fotocamera.<br><br>' +
-        (isIOS
-          ? 'Vai in <b>Impostazioni › Safari › Fotocamera</b> e scegli “Consenti”, poi riprova.'
-          : 'Tocca il lucchetto 🔒 nella barra dell’indirizzo, consenti la <b>Fotocamera</b> e riprova.'), true);
-    }
-
-    startBtn.addEventListener('click', function () {
-      if (state.started) return;
-      state.started = true;
-      video.muted = false;
-      unlock(video);   // audio del video
-      unlock(music);   // musica della landing
-      hide(startScreen);
-      show(loadingUI);
-      try { scene.systems['mindar-image-system'].start(); } catch (e) { onArError(); }
-    });
-
-    scene.addEventListener('arReady', function () { hide(loadingUI); if (!state.ended) show(scanUI); });
-    scene.addEventListener('arError', onArError);
-
-    // Video: se l'audio viene bloccato parte muto con pulsante per attivarlo
-    var unmuteBtn = null;
-    function showUnmute() {
-      if (unmuteBtn) return;
-      unmuteBtn = document.createElement('button');
-      unmuteBtn.className = 'btn-ghost'; unmuteBtn.type = 'button';
-      unmuteBtn.textContent = '🔇 Tocca per attivare l’audio';
-      unmuteBtn.style.cssText = 'position:fixed;top:16px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:40;margin:0';
-      unmuteBtn.addEventListener('click', function () {
-        video.muted = false; safePlay(video);
-        unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null;
-      });
-      document.body.appendChild(unmuteBtn);
-    }
-    function removeUnmute() { if (unmuteBtn) { unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null; } }
-
-    function playVideo() {
-      safePlay(video, function () { video.muted = true; safePlay(video); showUnmute(); });
-    }
-
-    target.addEventListener('targetFound', function () {
-      state.targetVisible = true;
-      hide(scanUI);
-      if (state.ended || state.landing) return;
-      videoPlane.setAttribute('visible', true);
-      playVideo();
-    });
-
-    target.addEventListener('targetLost', function () {
-      state.targetVisible = false;
-      if (state.ended || state.landing) return;
-      video.pause();
-      show(scanUI);
-    });
-
-    video.addEventListener('ended', function () {
-      state.ended = true;
-      removeUnmute();
-      hide(scanUI);
-      videoPlane.setAttribute('visible', false);
-      logoGroup.setAttribute('visible', true);
-      logoPlane.setAttribute('animation__pulse', 'enabled', true);
-      show(cta);
-      preloadLanding();
-    });
-
-    $('replay-btn').addEventListener('click', function () {
-      state.ended = false;
-      hide(cta);
-      logoGroup.setAttribute('visible', false);
-      try { video.currentTime = 0; } catch (e) {}
-      if (state.targetVisible) { videoPlane.setAttribute('visible', true); playVideo(); }
-      else show(scanUI);
-    });
-
-    // Tocco sul logo (pulsante in basso o logo 3D sulla pagina) → landing + musica
-    $('cta-link').addEventListener('click', function (e) { e.preventDefault(); showLanding(true); });
-    logoGroup.addEventListener('click', function () { if (state.ended) showLanding(true); });
   })();
   </script>
 </body>
