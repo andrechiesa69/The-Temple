@@ -9,22 +9,27 @@
   <meta name="format-detection" content="telephone=no">
   <title>The Temple – Dicembre al Temple</title>
   <meta name="description" content="Inquadra la pagina del Temple e scopri Dicembre al Temple: 19 dicembre festa dei 30 anni, 22 dicembre Tombolata. Via X Giugno 98, Piacenza.">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+  <link rel="icon" type="image/png" href="apple-touch-icon.png?v=5">
 
   <!-- A-Frame e MindAR devono stare nel <head>, prima della scena -->
-  <script src="aframe.min.js"></script>
-  <script src="mindar-image-aframe.min.js"></script>
+  <script src="aframe.min.js?v=5"></script>
+  <script src="mindar-image-aframe.min.js?v=5"></script>
   <script>
+    /* Versione del sito (visibile in basso nella schermata iniziale) */
+    window.TEMPLE_VERSION = '5';
     /* Video disegnato su canvas → texture.
        Evita il bug di Chrome Android (rettangolo nero sul video) che si ha
        usando il video direttamente come texture 3D. */
     AFRAME.registerComponent('canvas-video', {
-      schema: { src: { type: 'selector' }, poster: { type: 'string' }, width: { default: 540 }, height: { default: 960 } },
+      schema: { src: { type: 'selector' }, poster: { type: 'string' }, width: { default: 432 }, height: { default: 768 } },
       init: function () {
         var c = document.createElement('canvas');
         c.width = this.data.width; c.height = this.data.height;
-        this.canvas = c; this.ctx = c.getContext('2d');
+        this.canvas = c;
+        // willReadFrequently = canvas gestito dal processore: non passa dal percorso grafico difettoso di alcuni Android
+        this.ctx = c.getContext('2d', { alpha: false, willReadFrequently: true });
+        this.frames = 0;
         this.ctx.fillStyle = '#000'; this.ctx.fillRect(0, 0, c.width, c.height);
         var tex = new THREE.CanvasTexture(c);
         if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding;
@@ -51,7 +56,7 @@
         if (!v || v.readyState < 2 || !this.el.object3D.visible) return;
         if (v.currentTime === this.lastTime) return;   // disegna solo i fotogrammi nuovi
         this.lastTime = v.currentTime;
-        try { this.ctx.drawImage(v, 0, 0, this.canvas.width, this.canvas.height); this.tex.needsUpdate = true; } catch (e) {}
+        try { this.ctx.drawImage(v, 0, 0, this.canvas.width, this.canvas.height); this.tex.needsUpdate = true; this.frames++; } catch (e) {}
       }
     });
   </script>
@@ -91,6 +96,9 @@
       -webkit-filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); }
     .start-text { font-size: 17px; line-height: 1.45; margin: 0 0 26px; color: #f3e6cf; }
     .start-hint { font-size: 13px; color: #b8a27f; margin: 18px 0 0; }
+    .version { font-size: 11px; color: #6f5d43; margin: 22px 0 0; }
+    #debug { position: fixed; top: 0; left: 0; z-index: 99; max-width: 92%; padding: 6px 8px; font: 11px/1.35 monospace;
+      color: #0f0; background: rgba(0,0,0,.75); white-space: pre-wrap; pointer-events: none; }
 
     .btn-gold {
       -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
@@ -180,7 +188,7 @@
        ===================================================== */
     @font-face {
       font-family: "TempleGothic";
-      src: url("unifrakturcook-700.woff2") format("woff2"), url("unifrakturcook-700.woff") format("woff");
+      src: url("unifrakturcook-700.woff2?v=5") format("woff2"), url("unifrakturcook-700.woff?v=5") format("woff");
       font-weight: 700; font-style: normal; font-display: swap;
     }
     /* Quando la landing è attiva la pagina torna scorrevole */
@@ -302,10 +310,11 @@
   <!-- Schermata iniziale: il tocco sblocca fotocamera, audio del video e musica (necessario su iOS) -->
   <div id="start-screen" class="screen">
     <div class="start-box">
-      <img class="start-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
+      <img class="start-logo" src="logo_temple.png?v=5" alt="The Temple" width="293" height="110">
       <p class="start-text">Inquadra la pagina con la fotocamera<br>e guarda il video in realtà aumentata</p>
       <button id="start-btn" class="btn-gold" type="button" disabled><span id="start-btn-label">Caricamento…</span></button>
       <p class="start-hint">🔊 Alza il volume · consenti l'accesso alla fotocamera</p>
+      <p class="version">versione 5</p>
     </div>
   </div>
 
@@ -327,8 +336,8 @@
   <!-- Fine video: THE TEMPLE + gif "clicca qui" -->
   <div id="cta" class="hidden">
     <a id="cta-link" href="#dicembre" class="cta-link" aria-label="Scopri Dicembre al Temple">
-      <img class="cta-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
-      <img class="cta-gif" src="clicca-qui.gif" alt="Clicca qui" width="80" height="80">
+      <img class="cta-logo" src="logo_temple.png?v=5" alt="The Temple" width="293" height="110">
+      <img class="cta-gif" src="clicca-qui.gif?v=5" alt="Clicca qui" width="80" height="80">
     </a><br>
     <button id="replay-btn" class="btn-ghost" type="button">↻ Rivedi il video</button>
   </div>
@@ -336,7 +345,7 @@
   <!-- Errori (fotocamera negata / browser non compatibile) -->
   <div id="error-ui" class="screen hidden">
     <div class="start-box">
-      <img class="start-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
+      <img class="start-logo" src="logo_temple.png?v=5" alt="The Temple" width="293" height="110">
       <p id="error-text" class="start-text"></p>
       <button id="retry-btn" class="btn-gold" type="button">Riprova</button><br>
       <a id="skip-link" class="btn-ghost" href="#dicembre">Vai a Dicembre al Temple →</a>
@@ -344,15 +353,15 @@
   </div>
 
   <!-- Video fuori da a-assets: su iOS a-assets può bloccarsi in attesa del caricamento -->
-  <video id="temple-video" src="video_temple.mp4" poster="video_poster.jpg" preload="auto"
+  <video id="temple-video" src="video_temple.mp4?v=5" poster="video_poster.jpg?v=5" preload="auto"
          playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5"
          style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-10"></video>
 
   <!-- Musica della landing: per cambiarla sostituisci il file musica.mp3 -->
-  <audio id="music" src="musica.mp3" preload="auto" loop></audio>
+  <audio id="music" src="musica.mp3?v=5" preload="auto" loop></audio>
 
   <a-scene id="ar-scene"
-           mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
+           mindar-image="imageTargetSrc: targets.mind?v=5; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
            color-space="sRGB"
            renderer="colorManagement: true; antialias: false; precision: medium"
            xr-mode-ui="enabled: false"
@@ -360,7 +369,7 @@
            loading-screen="enabled: false">
 
     <a-assets timeout="3000">
-      <img id="logo-tex" src="logo_temple.png">
+      <img id="logo-tex" src="logo_temple.png?v=5">
     </a-assets>
 
     <a-camera position="0 0 0" look-controls="enabled: false"
@@ -372,7 +381,7 @@
       <!-- Video verticale 720x1280 → 1 x 1.778 -->
       <a-plane id="video-plane" width="1" height="1.7778" position="0 0 0.01"
                material="shader: flat; color: #ffffff; side: front"
-               canvas-video="src: #temple-video; poster: video_poster.jpg" visible="false"></a-plane>
+               canvas-video="src: #temple-video; poster: video_poster.jpg?v=5" visible="false"></a-plane>
 
       <!-- Logo cliccabile a fine video, su fondo chiaro per farlo leggere bene -->
       <a-entity id="logo-group" position="0 0 0.05" visible="false">
@@ -390,7 +399,7 @@
     <div class="glow" aria-hidden="true"></div>
 
     <header class="hero">
-      <img class="logo" src="logo_temple.png" alt="The Temple – Est. 1996" width="293" height="110">
+      <img class="logo" src="logo_temple.png?v=5" alt="The Temple – Est. 1996" width="293" height="110">
       <h1 class="title">
         <span class="t-small">Dicembre al</span>
         <span class="t-big">Temple</span>
@@ -400,13 +409,13 @@
 
     <main class="gallery">
       <figure class="card reveal">
-        <img src="dicembre-1.jpg" alt="Dicembre al Temple: segnate le date, 19 e 22 dicembre" width="1080" height="1073">
+        <img src="dicembre-1.jpg?v=5" alt="Dicembre al Temple: segnate le date, 19 e 22 dicembre" width="1080" height="1073">
       </figure>
       <figure class="card reveal">
-        <img src="dicembre-2.jpg" alt="The Temple 30 anni: sabato 19 dicembre dalle 15:00, tornano in console tutti i DJ" width="521" height="640" loading="lazy">
+        <img src="dicembre-2.jpg?v=5" alt="The Temple 30 anni: sabato 19 dicembre dalle 15:00, tornano in console tutti i DJ" width="521" height="640" loading="lazy">
       </figure>
       <figure class="card reveal">
-        <img src="dicembre-3.jpg" alt="Tombolata: lunedì 22 dicembre ore 21:00, solo su prenotazione" width="488" height="640" loading="lazy">
+        <img src="dicembre-3.jpg?v=5" alt="Tombolata: lunedì 22 dicembre ore 21:00, solo su prenotazione" width="488" height="640" loading="lazy">
       </figure>
     </main>
 
@@ -772,10 +781,34 @@
     var preloaded = false;
     function preloadLanding() {
       if (preloaded) return; preloaded = true;
-      ['dicembre-1.jpg', 'dicembre-2.jpg', 'dicembre-3.jpg'].forEach(function (src) { var i = new Image(); i.src = src; });
+      ['dicembre-1.jpg?v=5', 'dicembre-2.jpg?v=5', 'dicembre-3.jpg?v=5'].forEach(function (src) { var i = new Image(); i.src = src; });
       var l = document.createElement('link');
-      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.href = 'unifrakturcook-700.woff2'; l.crossOrigin = 'anonymous';
+      l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.href = 'unifrakturcook-700.woff2?v=5'; l.crossOrigin = 'anonymous';
       document.head.appendChild(l);
+    }
+
+    /* =====================================================
+       DIAGNOSTICA: apri il sito con ?debug alla fine dell'indirizzo
+       ===================================================== */
+    if (/[?&]debug/.test(location.search)) {
+      var dbg = document.createElement('div'); dbg.id = 'debug'; document.body.appendChild(dbg);
+      var gpu = '?';
+      try {
+        var gl = document.createElement('canvas').getContext('webgl');
+        var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+        gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (gl ? gl.getParameter(gl.RENDERER) : 'no webgl');
+      } catch (e) {}
+      setInterval(function () {
+        var cv = videoPlane.components && videoPlane.components['canvas-video'];
+        dbg.textContent =
+          'versione ' + window.TEMPLE_VERSION + '\n' +
+          'GPU: ' + gpu + '\n' +
+          'video: ' + video.videoWidth + 'x' + video.videoHeight + ' stato ' + video.readyState +
+          ' t=' + video.currentTime.toFixed(1) + (video.paused ? ' pausa' : ' play') + '\n' +
+          'fotogrammi decodificati: ' + (video.webkitDecodedFrameCount === undefined ? '?' : video.webkitDecodedFrameCount) +
+          ' · disegnati: ' + (cv ? cv.frames : '?') + '\n' +
+          'pagina trovata: ' + state.targetVisible + '\n' + navigator.userAgent;
+      }, 500);
     }
 
     /* =====================================================
