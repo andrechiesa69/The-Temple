@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0a07">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>The Temple – Esperienza AR</title>
+  <meta name="description" content="Inquadra la pagina del Temple e scopri il video in realtà aumentata.">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="apple-touch-icon.png">
+  <style>
+/* ===== The Temple – AR ===== */
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+.hidden { display: none !important; }
+/* Solo html è nero: il body deve restare trasparente, altrimenti copre la fotocamera */
+html { background: #000; }
+body { background: transparent; }
+
+/* MindAR: video della fotocamera a tutto schermo */
+#ar-scene, .a-canvas { position: absolute !important; top: 0; left: 0; }
+
+/* ---------- Schermate a tutto schermo ---------- */
+.screen {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 30;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+  text-align: center;
+  background: #0e0a07;
+  background: radial-gradient(circle at 50% 30%, #3a2410 0%, #140d07 55%, #070504 100%);
+}
+.start-box { width: 86%; max-width: 360px; }
+.start-logo { width: 78%; max-width: 260px; height: auto; display: block; margin: 0 auto 22px;
+  -webkit-filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); filter: drop-shadow(0 4px 14px rgba(0,0,0,.7)); }
+.start-text { font-size: 17px; line-height: 1.45; margin: 0 0 26px; color: #f3e6cf; }
+.start-hint { font-size: 13px; color: #b8a27f; margin: 18px 0 0; }
+
+.btn-gold {
+  -webkit-appearance: none; appearance: none; border: 0; cursor: pointer;
+  display: inline-block; min-width: 230px; padding: 16px 28px; border-radius: 40px;
+  font-size: 17px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: #2a1606;
+  background: #e8b65a;
+  background: -webkit-linear-gradient(top, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
+  background: linear-gradient(180deg, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
+  box-shadow: 0 6px 22px rgba(232,182,90,.35), inset 0 1px 0 rgba(255,255,255,.6);
+}
+.btn-gold:disabled { opacity: .55; }
+.btn-gold:active { -webkit-transform: scale(.97); transform: scale(.97); }
+
+.btn-ghost {
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+  display: inline-block; margin-top: 14px; padding: 10px 18px; border-radius: 30px;
+  background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.35);
+  color: #fff; font-size: 14px; text-decoration: none;
+}
+
+/* ---------- Spinner ---------- */
+#loading-ui { background: rgba(0,0,0,.55); }
+#loading-ui p { margin-top: 16px; font-size: 15px; color: #f3e6cf; }
+.spinner {
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 4px solid rgba(255,255,255,.2); border-top-color: #e8b65a;
+  -webkit-animation: spin .9s linear infinite; animation: spin .9s linear infinite;
+}
+@-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Mirino con angoli bianchi ---------- */
+#scan-ui {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20;
+  pointer-events: none;
+  display: -webkit-box; display: -webkit-flex; display: flex;
+  -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+}
+.scan-frame {
+  position: relative;
+  width: 62vw; height: 112.8vw;           /* stesso rapporto della pagina (288x524) */
+  max-width: 300px; max-height: 546px;
+  -webkit-animation: breathe 1.8s ease-in-out infinite; animation: breathe 1.8s ease-in-out infinite;
+}
+@media (min-aspect-ratio: 3/4) { .scan-frame { height: 66vh; width: 36.3vh; max-height: none; } }
+.corner { position: absolute; width: 42px; height: 42px; border: 0 solid #fff;
+  -webkit-filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+.corner.tl { top: 0; left: 0;  border-top-width: 5px; border-left-width: 5px;  border-top-left-radius: 14px; }
+.corner.tr { top: 0; right: 0; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
+.corner.bl { bottom: 0; left: 0;  border-bottom-width: 5px; border-left-width: 5px;  border-bottom-left-radius: 14px; }
+.corner.br { bottom: 0; right: 0; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
+.scan-line {
+  position: absolute; left: 8%; right: 8%; top: 6%; height: 2px; border-radius: 2px;
+  background: rgba(255,255,255,.85); box-shadow: 0 0 10px 2px rgba(255,255,255,.55);
+  -webkit-animation: scan 2.4s ease-in-out infinite; animation: scan 2.4s ease-in-out infinite;
+}
+.scan-text {
+  margin: 18px 0 0; padding: 8px 16px; border-radius: 20px;
+  background: rgba(0,0,0,.45); font-size: 15px; font-weight: 600; letter-spacing: .03em;
+}
+@-webkit-keyframes breathe { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.03); } }
+@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@-webkit-keyframes scan { 0%,100% { top: 6%; opacity: .2; } 50% { top: 93%; opacity: 1; } }
+@keyframes scan { 0%,100% { top: 6%; opacity: .2; } 50% { top: 93%; opacity: 1; } }
+
+/* ---------- CTA finale ---------- */
+#cta {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+  padding: 26px 16px 22px; padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  text-align: center;
+  background: -webkit-linear-gradient(bottom, rgba(0,0,0,.85) 0%, rgba(0,0,0,.55) 65%, rgba(0,0,0,0) 100%);
+  background: linear-gradient(0deg, rgba(0,0,0,.85) 0%, rgba(0,0,0,.55) 65%, rgba(0,0,0,0) 100%);
+  -webkit-animation: rise .5s ease-out both; animation: rise .5s ease-out both;
+}
+.cta-link { position: relative; display: inline-block; padding: 6px 62px 6px 0; text-decoration: none; }
+.cta-logo {
+  width: 230px; max-width: 62vw; height: auto; display: block;
+  -webkit-filter: drop-shadow(0 0 12px rgba(232,182,90,.55)); filter: drop-shadow(0 0 12px rgba(232,182,90,.55));
+  -webkit-animation: pulse 1.2s ease-in-out infinite; animation: pulse 1.2s ease-in-out infinite;
+}
+.cta-gif { position: absolute; right: -6px; bottom: -22px; width: 80px; height: 80px; }
+@-webkit-keyframes pulse { 0%,100% { -webkit-transform: scale(1); } 50% { -webkit-transform: scale(1.06); } }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@-webkit-keyframes rise { from { opacity: 0; -webkit-transform: translateY(40px); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-frame, .scan-line, .cta-logo { -webkit-animation: none; animation: none; }
+}
+</style>
+  <!-- A-Frame e MindAR devono stare nel <head>, prima della scena -->
+  <script src="aframe.min.js"></script>
+  <script src="mindar-image-aframe.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== Schermata iniziale (serve un tocco per sbloccare audio e fotocamera su iOS) ===== -->
+  <div id="start-screen" class="screen">
+    <div class="start-box">
+      <img class="start-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
+      <p class="start-text">Inquadra la pagina con la fotocamera<br>e guarda il video in realtà aumentata</p>
+      <button id="start-btn" class="btn-gold" type="button" disabled>
+        <span id="start-btn-label">Caricamento…</span>
+      </button>
+      <p class="start-hint">🔊 Alza il volume · consenti l'accesso alla fotocamera</p>
+    </div>
+  </div>
+
+  <!-- ===== Mirino di scansione con angoli bianchi ===== -->
+  <div id="scan-ui" class="hidden" aria-hidden="true">
+    <div class="scan-frame">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <span class="scan-line"></span>
+    </div>
+    <p class="scan-text">Inquadra la pagina</p>
+  </div>
+
+  <!-- ===== Avvio fotocamera ===== -->
+  <div id="loading-ui" class="screen hidden">
+    <div class="spinner"></div>
+    <p>Avvio fotocamera…</p>
+  </div>
+
+  <!-- ===== Pulsante finale: THE TEMPLE + gif "clicca qui" ===== -->
+  <div id="cta" class="hidden">
+    <a id="cta-link" href="dicembre.html" class="cta-link" aria-label="Scopri Dicembre al Temple">
+      <img class="cta-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
+      <img class="cta-gif" src="clicca-qui.gif" alt="Clicca qui" width="80" height="80">
+    </a>
+    <button id="replay-btn" class="btn-ghost" type="button">↻ Rivedi il video</button>
+  </div>
+
+  <!-- ===== Errori (fotocamera negata / browser non compatibile) ===== -->
+  <div id="error-ui" class="screen hidden">
+    <div class="start-box">
+      <img class="start-logo" src="logo_temple.png" alt="The Temple" width="293" height="110">
+      <p id="error-text" class="start-text"></p>
+      <button id="retry-btn" class="btn-gold" type="button">Riprova</button>
+      <a class="btn-ghost" href="dicembre.html">Vai a Dicembre al Temple →</a>
+    </div>
+  </div>
+
+  <!-- Il video sta FUORI da a-assets: su iOS a-assets può bloccarsi in attesa del caricamento -->
+  <video id="temple-video"
+         src="video_temple.mp4"
+         poster="video_poster.jpg"
+         preload="auto"
+         playsinline webkit-playsinline
+         x5-playsinline x5-video-player-type="h5"
+         style="display:none"></video>
+
+  <a-scene id="ar-scene"
+           mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; filterMinCF: 0.0001; filterBeta: 0.001; warmupTolerance: 5; missTolerance: 5"
+           color-space="sRGB"
+           renderer="colorManagement: true; antialias: false; precision: medium"
+           vr-mode-ui="enabled: false"
+           device-orientation-permission-ui="enabled: false"
+           loading-screen="enabled: false">
+
+    <a-assets timeout="3000">
+      <img id="logo-tex" src="logo_temple.png">
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"
+              cursor="fuse: false; rayOrigin: mouse"
+              raycaster="far: 10000; objects: .clickable"></a-camera>
+
+    <!-- Target: la pagina del Temple (rapporto 288x524) → larghezza 1, altezza ≈ 1.82 -->
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <!-- Video verticale 720x1280 → 1 x 1.778 -->
+      <a-plane id="video-plane" width="1" height="1.7778" position="0 0 0.01"
+               material="shader: flat; src: #temple-video; side: front" visible="false"></a-plane>
+
+      <!-- Logo cliccabile che appare a fine video (con fondo scuro per staccarlo dalla pagina) -->
+      <a-entity id="logo-group" position="0 0 0.05" visible="false">
+        <a-plane class="clickable" width="1.02" height="0.56" position="0 0 -0.01"
+                 material="shader: flat; color: #0e0a07; opacity: 0.88; transparent: true"></a-plane>
+        <a-image id="logo-plane" class="clickable" src="#logo-tex"
+                 width="0.9" height="0.338"
+                 material="shader: flat; transparent: true; alphaTest: 0.05"
+                 animation__pulse="property: scale; from: 1 1 1; to: 1.08 1.08 1; dur: 700; dir: alternate; loop: true; easing: easeInOutSine; enabled: false"></a-image>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+/* The Temple – logica AR (ES5: funziona anche su browser datati) */
+(function () {
+  'use strict';
+
+  var LANDING_URL = 'dicembre.html';
+
+  function $(id) { return document.getElementById(id); }
+  function show(el) { el.classList.remove('hidden'); }
+  function hide(el) { el.classList.add('hidden'); }
+
+  var startScreen = $('start-screen');
+  var startBtn = $('start-btn');
+  var startLbl = $('start-btn-label');
+  var scanUI = $('scan-ui');
+  var loadingUI = $('loading-ui');
+  var cta = $('cta');
+  var errorUI = $('error-ui');
+  var errorText = $('error-text');
+  var video = $('temple-video');
+  var scene = $('ar-scene');
+  var target = $('target');
+  var videoPlane = $('video-plane');
+  var logoPlane = $('logo-plane');
+  var logoGroup = $('logo-group');
+
+  var state = { started: false, targetVisible: false, ended: false };
+
+  /* ---------- Controllo compatibilità ---------- */
+  var ua = navigator.userAgent || '';
+  var isInApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(ua);
+  var hasCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function showError(msg) {
+    hide(startScreen); hide(loadingUI); hide(scanUI); hide(cta);
+    errorText.innerHTML = msg;
+    show(errorUI);
+  }
+
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    showError('Questa esperienza richiede una connessione sicura (https).');
+    return;
+  }
+  if (!hasCamera) {
+    showError(isInApp
+      ? 'Apri questa pagina nel browser del telefono:<br><b>tocca ⋯ e scegli “Apri in ' + (isIOS ? 'Safari' : 'Chrome') + '”</b>.'
+      : 'Il tuo browser non supporta la fotocamera.<br>Apri la pagina con <b>' + (isIOS ? 'Safari' : 'Chrome') + '</b> aggiornato.');
+    $('retry-btn').style.display = 'none';
+    return;
+  }
+
+  /* ---------- Pronto quando la scena A-Frame è caricata ---------- */
+  function enableStart() {
+    startBtn.disabled = false;
+    startLbl.textContent = 'Avvia esperienza';
+  }
+  if (scene.hasLoaded) enableStart(); else scene.addEventListener('loaded', enableStart);
+
+  /* ---------- Sblocca il video con il tocco (obbligatorio su iOS per l'audio) ---------- */
+  function unlockVideo() {
+    try {
+      video.muted = false;
+      var p = video.play();
+      var stop = function () { video.pause(); try { video.currentTime = 0; } catch (e) {} };
+      if (p && typeof p.then === 'function') p.then(stop)['catch'](function () {});
+      else stop();
+    } catch (e) {}
+  }
+
+  startBtn.addEventListener('click', function () {
+    if (state.started) return;
+    state.started = true;
+    unlockVideo();
+    hide(startScreen);
+    show(loadingUI);
+    var sys = scene.systems['mindar-image-system'];
+    try { sys.start(); } catch (e) { onArError(); }
+  });
+
+  /* ---------- Eventi MindAR ---------- */
+  scene.addEventListener('arReady', function () {
+    hide(loadingUI);
+    if (!state.ended) show(scanUI);
+  });
+
+  function onArError() {
+    showError('Non riesco ad accedere alla fotocamera.<br><br>' +
+      (isIOS
+        ? 'Vai in <b>Impostazioni › Safari › Fotocamera</b> e scegli “Consenti”, poi riprova.'
+        : 'Tocca il lucchetto 🔒 nella barra dell’indirizzo, consenti la <b>Fotocamera</b> e riprova.'));
+  }
+  scene.addEventListener('arError', onArError);
+  $('retry-btn').addEventListener('click', function () { location.reload(); });
+
+  /* ---------- Riproduzione video ---------- */
+  function playVideo() {
+    var p = video.play();
+    if (p && typeof p['catch'] === 'function') {
+      p['catch'](function () {
+        // Se il browser blocca l'audio, parte muto + pulsante per attivarlo
+        video.muted = true;
+        video.play();
+        showUnmute();
+      });
+    }
+  }
+
+  var unmuteBtn = null;
+  function showUnmute() {
+    if (unmuteBtn) return;
+    unmuteBtn = document.createElement('button');
+    unmuteBtn.className = 'btn-ghost';
+    unmuteBtn.type = 'button';
+    unmuteBtn.textContent = '🔇 Tocca per attivare l’audio';
+    unmuteBtn.style.cssText = 'position:fixed;top:16px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:40;margin:0';
+    unmuteBtn.addEventListener('click', function () {
+      video.muted = false; video.play();
+      unmuteBtn.parentNode.removeChild(unmuteBtn); unmuteBtn = null;
+    });
+    document.body.appendChild(unmuteBtn);
+  }
+
+  target.addEventListener('targetFound', function () {
+    state.targetVisible = true;
+    hide(scanUI);
+    if (state.ended) return;
+    videoPlane.setAttribute('visible', true);
+    playVideo();
+  });
+
+  target.addEventListener('targetLost', function () {
+    state.targetVisible = false;
+    if (state.ended) return;
+    video.pause();
+    show(scanUI);
+  });
+
+  video.addEventListener('ended', function () {
+    state.ended = true;
+    hide(scanUI);
+    videoPlane.setAttribute('visible', false);
+    logoGroup.setAttribute('visible', true);
+    logoPlane.setAttribute('animation__pulse', 'enabled', true);
+    show(cta);
+    prefetchLanding();
+  });
+
+  /* ---------- Rivedi il video ---------- */
+  $('replay-btn').addEventListener('click', function () {
+    state.ended = false;
+    hide(cta);
+    logoGroup.setAttribute('visible', false);
+    try { video.currentTime = 0; } catch (e) {}
+    if (state.targetVisible) {
+      videoPlane.setAttribute('visible', true);
+      playVideo();
+    } else {
+      show(scanUI);
+    }
+  });
+
+  /* ---------- Click sul logo 3D ---------- */
+  logoGroup.addEventListener('click', function () {
+    if (state.ended) goLanding();
+  });
+
+  function goLanding() { window.location.href = LANDING_URL; }
+
+  /* Pre-carica la landing mentre l'utente guarda il logo */
+  var prefetched = false;
+  function prefetchLanding() {
+    if (prefetched) return; prefetched = true;
+    ['dicembre.html', 'dicembre-1.jpg'].forEach(function (href) {
+      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = href;
+      document.head.appendChild(l);
+    });
+  }
+
+  /* ---------- Gestione app in background / tasto indietro ---------- */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && !video.paused) video.pause();
+  });
+  // iOS rimette la pagina dalla cache col "indietro" con la fotocamera congelata: ricarica
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+})();
+</script>
+</body>
+</html>

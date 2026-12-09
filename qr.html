@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>QR code – The Temple AR</title>
+  <style>
+    body { margin: 0; padding: 30px 16px; text-align: center; background: #0e0a07; color: #f3e6cf;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    canvas { width: 280px; height: 280px; background: #fff; border-radius: 12px; }
+    code { display: block; margin: 16px auto; max-width: 520px; word-break: break-all; color: #e8b65a; }
+    a.btn { display: inline-block; margin-top: 10px; padding: 14px 26px; border-radius: 30px; text-decoration: none;
+      font-weight: 700; color: #2a1606; background: #e8b65a; }
+    p { color: #a8936f; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h2>QR code dell'esperienza AR</h2>
+  <canvas id="qr" width="1200" height="1200"></canvas>
+  <code id="url"></code>
+  <a id="dl" class="btn" download="QR-Temple-AR.png" href="#">Scarica il QR (PNG alta risoluzione)</a>
+  <p>Il QR punta alla pagina AR di questo sito. Stampalo almeno 2,5 × 2,5 cm.</p>
+
+  <script src="qrcode.js"></script>
+  <script>
+    (function () {
+      var url = location.href.replace(/qr\.html.*$/, '');      // .../index.html è la home del sito
+      document.getElementById('url').textContent = url;
+      var qr = qrcode(0, 'Q'); qr.addData(url); qr.make();
+      var n = qr.getModuleCount(), margin = 4, c = document.getElementById('qr'), ctx = c.getContext('2d');
+      var cell = Math.floor(c.width / (n + margin * 2)), off = Math.floor((c.width - cell * n) / 2);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = '#000';
+      for (var r = 0; r < n; r++) for (var col = 0; col < n; col++)
+        if (qr.isDark(r, col)) ctx.fillRect(off + col * cell, off + r * cell, cell, cell);
+      document.getElementById('dl').href = c.toDataURL('image/png');
+    })();
+  </script>
+</body>
+</html>

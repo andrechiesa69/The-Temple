@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0a07">
+  <title>Dicembre al Temple – The Temple Risto Pub, Piacenza</title>
+  <meta name="description" content="Dicembre al Temple: sabato 19 dicembre festa per i 30 anni, lunedì 22 dicembre Tombolata. Via X Giugno 98, Piacenza.">
+  <meta property="og:title" content="Dicembre al Temple">
+  <meta property="og:description" content="19 dicembre: 30 anni del Temple · 22 dicembre: Tombolata">
+  <meta property="og:image" content="dicembre-1.jpg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="apple-touch-icon.png">
+  <link rel="preload" href="unifrakturcook-700.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+/* ===== Dicembre al Temple – landing ===== */
+@font-face {
+  font-family: "TempleGothic";
+  src: url("unifrakturcook-700.woff2") format("woff2"),
+       url("unifrakturcook-700.woff") format("woff");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #f3e6cf;
+  background: #0e0a07;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Bagliori dorati di sfondo (fissi, leggeri da renderizzare) */
+.glow {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 8%,  rgba(232,170,80,.28) 0, rgba(232,170,80,0) 32%),
+    radial-gradient(circle at 92% 30%, rgba(232,170,80,.16) 0, rgba(232,170,80,0) 28%),
+    radial-gradient(circle at 15% 85%, rgba(190,60,40,.18) 0, rgba(190,60,40,0) 30%),
+    radial-gradient(circle at 50% 0%,  #2a190b 0, #0e0a07 70%);
+}
+
+/* ---------- Testata ---------- */
+.hero { text-align: center; padding: 34px 18px 8px; padding-top: calc(34px + env(safe-area-inset-top)); }
+.logo {
+  width: 58%; max-width: 230px; height: auto;
+  -webkit-filter: drop-shadow(0 4px 12px rgba(0,0,0,.8)); filter: drop-shadow(0 4px 12px rgba(0,0,0,.8));
+  -webkit-animation: fadeDown .8s ease-out both; animation: fadeDown .8s ease-out both;
+}
+.title {
+  margin: 14px 0 0; font-family: "TempleGothic", "UnifrakturCook", "Old English Text MT", Georgia, serif;
+  font-weight: 700; line-height: .95; letter-spacing: .01em;
+  -webkit-animation: fadeUp .9s .15s ease-out both; animation: fadeUp .9s .15s ease-out both;
+}
+.title span { display: block; color: #d88f4a; }
+.t-small { font-size: 40px; font-size: 11vw; }
+.t-big   { font-size: 68px; font-size: 19vw; }
+@media (min-width: 520px) { .t-small { font-size: 56px; } .t-big { font-size: 98px; } }
+
+/* Effetto rame/ruggine come il logo */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .title span {
+    background: -webkit-linear-gradient(top, #ffd9a0 0%, #e39a52 38%, #a85524 62%, #f0b878 100%);
+    background: linear-gradient(180deg, #ffd9a0 0%, #e39a52 38%, #a85524 62%, #f0b878 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    -webkit-filter: drop-shadow(0 3px 0 #2a1406) drop-shadow(0 0 14px rgba(232,150,70,.35));
+    filter: drop-shadow(0 3px 0 #2a1406) drop-shadow(0 0 14px rgba(232,150,70,.35));
+    padding: 0 .08em;
+  }
+}
+
+.divider { margin: 18px auto 6px; width: 70%; max-width: 320px; height: 2px; position: relative;
+  background: -webkit-linear-gradient(left, rgba(232,182,90,0), #e8b65a, rgba(232,182,90,0));
+  background: linear-gradient(90deg, rgba(232,182,90,0), #e8b65a, rgba(232,182,90,0)); }
+.divider span { position: absolute; left: 50%; top: -4px; width: 10px; height: 10px; margin-left: -5px;
+  background: #ffe3a1; -webkit-transform: rotate(45deg); transform: rotate(45deg);
+  box-shadow: 0 0 12px 3px rgba(255,210,120,.7); }
+
+/* ---------- Foto ---------- */
+.gallery { width: 100%; max-width: 560px; margin: 0 auto; padding: 18px 16px 4px; }
+.card {
+  margin: 0 0 26px; border-radius: 16px; overflow: hidden; background: #1a120b;
+  border: 1px solid rgba(232,182,90,.35);
+  box-shadow: 0 14px 34px rgba(0,0,0,.6), 0 0 22px rgba(232,182,90,.12);
+}
+.card img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+
+/* ---------- Info ---------- */
+.info { text-align: center; padding: 6px 16px 10px; }
+.btn-gold, .btn-ghost {
+  display: block; width: 100%; max-width: 360px; margin: 0 auto 12px; padding: 15px 20px;
+  border-radius: 40px; text-decoration: none; font-size: 16px; font-weight: 700;
+}
+.btn-gold {
+  color: #2a1606; letter-spacing: .04em; text-transform: uppercase;
+  background: #e8b65a;
+  background: -webkit-linear-gradient(top, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
+  background: linear-gradient(180deg, #ffe3a1 0%, #e8b65a 45%, #b9782b 100%);
+  box-shadow: 0 6px 22px rgba(232,182,90,.3), inset 0 1px 0 rgba(255,255,255,.6);
+}
+.btn-ghost { color: #f3e6cf; font-weight: 600; border: 1px solid rgba(232,182,90,.5); background: rgba(0,0,0,.3); }
+
+.footer { text-align: center; font-size: 13px; color: #a8936f; padding: 18px 16px 34px; line-height: 1.6; }
+.footer a { color: #e8b65a; text-decoration: none; }
+
+/* ---------- Animazioni ---------- */
+.reveal { opacity: 0; -webkit-transform: translateY(28px); transform: translateY(28px);
+  -webkit-transition: opacity .7s ease-out, -webkit-transform .7s ease-out;
+  transition: opacity .7s ease-out, transform .7s ease-out; }
+.reveal.in { opacity: 1; -webkit-transform: none; transform: none; }
+@-webkit-keyframes fadeDown { from { opacity: 0; -webkit-transform: translateY(-16px); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@-webkit-keyframes fadeUp { from { opacity: 0; -webkit-transform: translateY(16px); } to { opacity: 1; -webkit-transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Lightbox ---------- */
+.lightbox {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50;
+  background: rgba(0,0,0,.92); display: none;
+  -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+  -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+}
+.lightbox.open { display: -webkit-box; display: -webkit-flex; display: flex; }
+.lightbox img { max-width: 96%; max-height: 92%; border-radius: 8px; }
+.lb-close { position: absolute; top: 10px; right: 18px; top: calc(10px + env(safe-area-inset-top));
+  font-size: 40px; line-height: 1; color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; -webkit-transform: none; transform: none; -webkit-transition: none; transition: none; }
+  .logo, .title { -webkit-animation: none; animation: none; }
+}
+</style>
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  <header class="hero">
+    <img class="logo" src="logo_temple.png" alt="The Temple – Est. 1996" width="293" height="110">
+    <h1 class="title">
+      <span class="t-small">Dicembre al</span>
+      <span class="t-big">Temple</span>
+    </h1>
+    <div class="divider" aria-hidden="true"><span></span></div>
+  </header>
+
+  <main class="gallery">
+    <figure class="card reveal">
+      <picture>
+        <img src="dicembre-1.jpg" alt="Dicembre al Temple: segnate le date, 19 e 22 dicembre" width="1080" height="1073">
+      </picture>
+    </figure>
+
+    <figure class="card reveal">
+      <picture>
+        <img src="dicembre-2.jpg" alt="The Temple 30 anni: sabato 19 dicembre dalle 15:00, tornano in console tutti i DJ" width="521" height="640" loading="lazy">
+      </picture>
+    </figure>
+
+    <figure class="card reveal">
+      <picture>
+        <img src="dicembre-3.jpg" alt="Tombolata: lunedì 22 dicembre ore 21:00, solo su prenotazione" width="488" height="640" loading="lazy">
+      </picture>
+    </figure>
+  </main>
+
+  <section class="info reveal">
+    <a class="btn-gold" href="tel:+390523384648">📞 Chiama e prenota</a>
+    <a class="btn-ghost" href="https://maps.google.com/?q=The+Temple+Via+X+Giugno+98+Piacenza" target="_blank" rel="noopener">📍 Via X Giugno 98, Piacenza</a>
+  </section>
+
+  <footer class="footer">
+    The Temple Risto Pub · Est. 1996<br>
+    <a href="tel:+390523384648">0523 384648</a>
+  </footer>
+
+  <!-- Visualizzatore foto a schermo intero -->
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <img id="lightbox-img" alt="">
+    <span class="lb-close" aria-label="Chiudi">×</span>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    /* Comparsa animata delle foto (con fallback per browser senza IntersectionObserver) */
+    var items = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) { entries[i].target.classList.add('in'); io.unobserve(entries[i].target); }
+        }
+      }, { rootMargin: '0px 0px -8% 0px' });
+      for (var i = 0; i < items.length; i++) io.observe(items[i]);
+    } else {
+      for (var j = 0; j < items.length; j++) items[j].classList.add('in');
+    }
+
+    /* Tocca una foto per vederla a schermo intero */
+    var lb = document.getElementById('lightbox');
+    var lbImg = document.getElementById('lightbox-img');
+    var imgs = document.querySelectorAll('.card img');
+    for (var k = 0; k < imgs.length; k++) {
+      imgs[k].addEventListener('click', function () {
+        lbImg.src = this.currentSrc || this.src;
+        lbImg.alt = this.alt;
+        lb.className = 'lightbox open';
+        lb.setAttribute('aria-hidden', 'false');
+      });
+    }
+    lb.addEventListener('click', function () {
+      lb.className = 'lightbox';
+      lb.setAttribute('aria-hidden', 'true');
+    });
+  })();
+  </script>
+</body>
+</html>
